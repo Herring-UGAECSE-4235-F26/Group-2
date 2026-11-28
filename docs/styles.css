@@ -1,7 +1,9 @@
 /* PARMCO project site - AI-generated (Claude).
    Neutral page with University of Georgia accents (brand.uga.edu):
    Bulldog Red #BA0C2F, Arch Black #000000, Chapel Bell White #FFFFFF,
-   Stegeman #9EA2A2. Fonts: Oswald (display), Merriweather Sans (text). */
+   Stegeman #9EA2A2. Fonts: Oswald (display), Merriweather Sans (text).
+   2026-11-28: checkpoint styles replaced by system, component, targets,
+   results and development styles (site reorganized around the system). */
 
 :root {
   /* palette */
@@ -187,55 +189,172 @@ main {
 }
 .overview-photo:has(img), .ov-app:has(img), .ov-flow:has(img) { border: 0; padding: 0; background: none; }
 
-.ph-tall { min-height: 640px; }
+/* sub-headings and lead sentences inside a section */
+.sub {
+  margin: clamp(2.5rem, 6vw, 3.5rem) 0 .5rem;
+  font-family: var(--display); font-weight: 600;
+  font-size: clamp(1.4rem, 2.6vw, 1.75rem); line-height: 1.15;
+}
+.lede { margin: 0 0 1.75rem; max-width: 62ch; color: var(--text-2); }
+code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: .88em;
+  background: var(--white);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: .05em .35em;
+}
 
-/* checkpoints: one article per checkpoint, four blocks each */
-.cp-nav {
-  display: flex; flex-wrap: wrap; gap: .75rem 1.75rem;
+/* overview: key figures, four across */
+.glance {
+  margin: clamp(2.5rem, 6vw, 4rem) 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 3px solid var(--arch-black);
+}
+.glance > div { padding: 1.1rem 1.25rem 0 0; }
+.glance > div + div { padding-left: 1.25rem; border-left: 1px solid var(--rule); }
+.glance dt { font-size: .85rem; color: var(--text-2); }
+.glance dd {
+  margin: .15rem 0 .35rem;
+  font-family: var(--display); font-weight: 600;
+  font-size: clamp(1.5rem, 2.8vw, 2.1rem); line-height: 1.1;
+}
+.glance p { margin: 0; font-size: .9rem; color: var(--text-2); line-height: 1.5; }
+
+/* system: signal-path drawing in the site's own palette */
+.sys-figure { margin: 0; }
+.sys { display: block; width: 100%; height: auto; max-width: 1000px; }
+.sys-box rect { fill: var(--white); stroke: var(--arch-black); stroke-width: 1.5; }
+.sys-main rect { stroke: var(--bulldog-red); stroke-width: 2.5; }
+.sys-name { font-family: var(--display); font-weight: 600; font-size: 17px; fill: var(--arch-black); }
+.sys-sub { font-family: var(--text); font-size: 12.5px; fill: var(--text-2); }
+.sys-lines path { fill: none; stroke: var(--arch-black); stroke-width: 1.5; }
+.sys-lines .sys-dash { stroke-dasharray: 4 4; stroke: var(--stegeman); }
+.sys-head { fill: var(--arch-black); }
+.sys-label text { font-family: var(--text); font-size: 12px; fill: var(--text-2); }
+.sys-figure figcaption, .schematic figcaption {
+  margin-top: .75rem; max-width: 70ch; font-size: .92rem; color: var(--text-2);
+}
+
+/* components: one article per part */
+.comp-nav {
+  display: flex; flex-wrap: wrap; gap: .5rem;
   margin: 0 0 1rem;
-  font-family: var(--display); font-size: 1.05rem; font-weight: 500;
 }
-.cp-nav a { display: inline-flex; align-items: center; gap: .5rem; color: var(--arch-black); }
-.cp-nav a:hover { color: var(--bulldog-red); }
-.cp-nav .cp-num { width: 1.6rem; height: 1.6rem; font-size: .85rem; }
-
-.cp-num {
-  flex: none;
-  display: inline-grid; place-items: center;
-  width: 2.75rem; height: 2.75rem;
-  border-radius: 50%;
-  background: var(--arch-black); color: var(--white);
-  font-family: var(--display); font-weight: 600; font-size: 1.25rem;
+.comp-nav a {
+  padding: .3rem .8rem;
+  border: 1px solid var(--rule); border-radius: 999px;
+  background: var(--white);
+  color: var(--arch-black); font-weight: 500; font-size: .92rem;
 }
+.comp-nav a:hover { border-color: var(--bulldog-red); color: var(--bulldog-red); }
 
-.cp {
+.comp {
   padding-top: clamp(2rem, 5vw, 3rem);
   margin-top: clamp(2rem, 5vw, 3rem);
   border-top: 1px solid var(--rule);
   scroll-margin-top: calc(var(--head-min) + 1rem);
 }
-.cp-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
-.cp-head h3 {
+.comp-head { margin-bottom: 1.25rem; }
+.comp-head h3 {
   margin: 0;
   font-family: var(--display); font-weight: 600;
-  font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.1;
+  font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.1;
 }
-.cp-meta { margin: .2rem 0 0; color: var(--text-2); font-size: .95rem; }
-
-.cp-grid {
+.comp-role { margin: .35rem 0 0; max-width: 60ch; color: var(--bulldog-red); font-weight: 600; }
+.comp-body-fig {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1rem, 3vw, 1.75rem);
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
 }
-.cp-block { display: flex; flex-direction: column; }
-.cp-block.cp-wide { grid-column: 1 / -1; }
-.cp-block h4 {
-  margin: 0 0 .6rem;
-  font-family: var(--display); font-weight: 500; font-size: 1.15rem;
-  color: var(--arch-black);
+.comp-text p { margin: 0 0 1em; max-width: 68ch; }
+.comp-phone { margin: 0; justify-self: center; width: min(100%, 220px); }
+.comp-phone img { display: block; width: 100%; height: auto; border-radius: 6px; }
+
+/* key facts under each component: label and value pairs */
+.facts {
+  margin: .5rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0;
+  border-top: 1px solid var(--rule);
 }
-.cp-block p { margin: 0 0 .9em; }
-.cp-block .cp-ph { flex: 1; min-height: 9rem; margin: 0; }
+.facts > div { padding: .75rem 1rem .25rem 0; }
+.facts dt { font-size: .8rem; color: var(--text-2); }
+.facts dd { margin: .1rem 0 0; font-size: .95rem; line-height: 1.45; overflow-wrap: anywhere; }
+
+.schematic { margin: .5rem 0 1.5rem; }
+.schematic img {
+  display: block; width: 100%; height: auto;
+  background: var(--white); border: 1px solid var(--rule); border-radius: 6px;
+}
+
+/* design targets table */
+.table-wrap { overflow-x: auto; }
+.targets { width: 100%; border-collapse: collapse; font-size: .97rem; }
+.targets th, .targets td { text-align: left; vertical-align: top; padding: .8rem 1rem .8rem 0; border-bottom: 1px solid var(--rule); }
+.targets thead th {
+  font-family: var(--display); font-weight: 500; font-size: 1.05rem;
+  border-bottom: 3px solid var(--arch-black);
+}
+.targets tbody th { font-weight: 600; width: 30%; }
+.targets td:last-child { white-space: nowrap; width: 12%; }
+
+/* results: one row per test, text beside its graph */
+.test {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: start;
+  padding: clamp(1.75rem, 4vw, 2.5rem) 0;
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: calc(var(--head-min) + 1rem);
+}
+.test h3 {
+  display: flex; align-items: center; gap: .75rem;
+  margin: 0 0 .75rem;
+  font-family: var(--display); font-weight: 600;
+  font-size: clamp(1.35rem, 2.4vw, 1.65rem); line-height: 1.15;
+}
+.test-id {
+  flex: none;
+  display: inline-grid; place-items: center;
+  width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  background: var(--arch-black); color: var(--white);
+  font-size: 1.05rem;
+}
+.test-text p { margin: 0 0 .9em; }
+.test-key { padding-left: .9rem; border-left: 3px solid var(--bulldog-red); font-weight: 600; }
+.test-fig { margin: 0; }
+.test-fig img {
+  display: block; width: 100%; height: auto;
+  background: var(--white); border: 1px solid var(--rule); border-radius: 6px;
+}
+
+/* development: intro, timeline of how the system was built up, AI notes */
+.dev-intro p, .dev-ai p { max-width: 68ch; }
+.dev-ai p + p { margin-top: 1em; }
+.timeline {
+  list-style: none; margin: 1rem 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+  border-top: 3px solid var(--arch-black);
+}
+.timeline > li { position: relative; padding-top: 1.1rem; }
+.timeline > li::before {          /* marker on the line */
+  content: ""; position: absolute; top: -8px; left: 0;
+  width: 13px; height: 13px; border-radius: 50%;
+  background: var(--bulldog-red); border: 2px solid var(--page);
+}
+.tl-date { margin: 0; font-size: .85rem; color: var(--text-2); }
+.timeline h4 { margin: .15rem 0 .4rem; font-family: var(--display); font-weight: 600; font-size: 1.2rem; }
+.timeline > li > p { margin: 0 0 .75rem; font-size: .95rem; line-height: 1.55; }
+.timeline details { font-size: .92rem; }
+.timeline summary { cursor: pointer; color: var(--bulldog-red); font-weight: 700; }
+.timeline details p, .timeline details ol { margin: .6rem 0 0; }
+.timeline details ol { padding-left: 1.2rem; }
 
 .footer {
   margin-top: 2rem;
@@ -269,6 +388,13 @@ main {
   font-size: .85rem;
 }
 
+@media (max-width: 900px) {
+  .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glance > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 2rem; }
+  .test { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 640px) {
   :root {
     --head-max: clamp(220px, 38vh, 320px); --head-min: 64px;
@@ -278,6 +404,10 @@ main {
   .tagline { max-width: 26ch; }
   .ov-row { grid-template-columns: 1fr; }
   .footer-inner { grid-template-columns: 1fr; }
-  .cp-grid { grid-template-columns: 1fr; }
   .ov-app { height: clamp(260px, 55vh, 400px); }
+  .comp-body-fig { grid-template-columns: 1fr; }
+  .glance { grid-template-columns: 1fr; }
+  .glance > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); margin-top: 1rem; }
+  .timeline { grid-template-columns: 1fr; }
+  .targets td:last-child { white-space: normal; }
 }

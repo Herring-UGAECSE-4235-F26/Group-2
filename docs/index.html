@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PARMCO · ECSE 4235 Group 2</title>
-<meta name="description" content="[Site description]">
+<meta name="description" content="PARMCO: a stepper-driven propeller controlled from an iPhone app through a Raspberry Pi 4, with encoder and IR sensor feedback. ECSE 4235 Group 2, Fall 2026.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Merriweather+Sans:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
@@ -15,6 +15,11 @@
   PARMCO project site. AI-generated (Claude) as the main author.
   Human changes: wrap in a visible marker  [HUMAN EDIT] ... [END HUMAN EDIT]
   and keep the AI original in git history.
+
+  Restructured by Claude (2026-11-28) after instructor feedback: the site is now
+  organized around the PARMCO system and its components instead of by checkpoint.
+  Every human-written passage is kept word for word, inside its original markers,
+  and moved to the section where it fits.
 -->
 <body>
 <a class="skip" href="#content">Skip to content</a>
@@ -58,10 +63,14 @@
 <main id="content">
   <nav class="section-nav" aria-label="Sections">
     <a href="#overview">Overview</a>
-    <a href="#targets">Design Targets</a>
-    <a href="#checkpoints">Checkpoints</a>
+    <a href="#system">System</a>
+    <a href="#components">Components</a>
+    <a href="#targets">Design targets</a>
+    <a href="#results">Results</a>
+    <a href="#development">Development</a>
   </nav>
 
+  <!-- ================================================================ OVERVIEW -->
   <section id="overview" class="section">
     <h2>Overview</h2>
 
@@ -72,9 +81,6 @@
       <span>[Image: photo of the physical project]</span>
     </figure>
 
-    <!-- Row 1: overview paragraph 1 + photo of the iPhone app.
-         To insert the app image: replace the <figure> with
-         <figure class="ov-app"><img src="assets/app.png" alt="[describe the screenshot]"></figure> -->
     <div class="ov-row">
       <div class="ov-text">
         <!-- [HUMAN EDIT] filled section to discuss project overview (paragraph 1) -->
@@ -86,24 +92,24 @@
         <!-- [END HUMAN EDIT] -->
       </div>
       <figure class="ov-app ph">
-        <!-- [HUMAN EDIT] --> <img src="assets/appConnected.png" alt="App motor control screen."> <!--[END HUMAN EDIT] insert app image--> 
+        <!-- [HUMAN EDIT] --> <img src="assets/appConnected.png" alt="App motor control screen."> <!--[END HUMAN EDIT] insert app image-->
       </figure>
     </div>
 
-    <!-- Row 2: overview paragraph 2, with the high-level flow diagram of the
-         app and RP4 logic underneath it at full width. -->
+    <!-- Key figures of the finished system. Each links to the section that explains it. -->
+    <dl class="glance" aria-label="PARMCO at a glance">
+      <div><dt>Speed range</dt><dd>10–100 RPM</dd><p>set from the app, held in Manual or Maintain mode</p></div>
+      <div><dt>Angle step</dt><dd>1.8°</dd><p>200 full steps per revolution, closed on an absolute encoder</p></div>
+      <div><dt>Phone link</dt><dd>Bluetooth LE</dd><p>iPhone app, commands and live telemetry 5 times a second</p></div>
+      <div><dt>Data</dt><dd>100 Hz logs</dd><p>every test recorded as CSV and analyzed from the raw data</p></div>
+    </dl>
+  </section>
+
+  <!-- ================================================================== SYSTEM -->
+  <section id="system" class="section">
+    <h2>How the system works</h2>
+
     <div class="ov-stack">
-      <div class="ov-text">
-        <!-- [HUMAN EDIT] filled section to discuss project overview (paragraph 2) -->
-        <p>PARMCO is created over a seven week period with three progress checkpoints and one final checkpoint.
-          Checkpoints are designed to ensure steady progress and provide measurements of success and goal achievements.
-          Additionally, each checkpoint is designed to guide teams towards the final objective while allowing for creativity and problem solving.
-          Various design constraints and requirements must be met, in order to remain compliant with the project specifications and guidelines.
-          Project requirements are discussed in more detail under the <a href="#targets">Design Targets</a> section.
-          <a href="#checkpoints">Checkpoints</a> goes into detail about the design process and results for each checkpoint, leading up to the final project delivery.</p>
-        <!-- [END HUMAN EDIT] -->
-      </div>
-      <div class="ov-stack">
       <div class="ov-text">
         <!-- [HUMAN EDIT] filled section to discuss project overview (paragraph 3) -->
         <p>From a high level overview, PARMCO allows users to control a stepper motor via a mobile app.
@@ -117,39 +123,357 @@
         <!-- [END HUMAN EDIT] -->
       </div>
       <figure class="ov-flow ph">
-        <!-- [HUMAN EDIT] --> <img src="assets/PARMCOHighLvl.png" alt="High level diagram from PARMCO instructional."> <!--[END HUMAN EDIT] insert app image--> 
+        <!-- [HUMAN EDIT] --> <img src="assets/PARMCOHighLvl.png" alt="High level diagram from PARMCO instructional."> <!--[END HUMAN EDIT] insert app image-->
       </figure>
+    </div>
+
+    <h3 class="sub">Signal path in the finished build</h3>
+    <p class="lede">Commands travel left to right, from the phone to the propeller. Feedback travels back from the two sensors to the controller, which reports it to the app.</p>
+
+    <!-- Signal path: parts and pins match the final schematic (assets/schematic.png)
+         and finalProj/Final/Code/parmco_final_controller.c -->
+    <figure class="sys-figure">
+      <svg class="sys" viewBox="0 0 1000 330" role="img" aria-label="Signal path: iPhone app to Raspberry Pi 4 over Bluetooth LE; Pi to the H-bridge through GPIO and an optocoupler; H-bridge to the stepper; AS5600 encoder and IR sensor back to the Pi">
+        <defs>
+          <marker id="sys-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 0L10 5L0 10z" class="sys-head"/>
+          </marker>
+        </defs>
+        <!-- connectors -->
+        <g class="sys-lines">
+          <path d="M160 85H230" marker-start="url(#sys-arrow)" marker-end="url(#sys-arrow)"/>
+          <path d="M410 55H480" marker-end="url(#sys-arrow)"/>
+          <path d="M620 55H690" marker-end="url(#sys-arrow)"/>
+          <path d="M410 125H690" marker-end="url(#sys-arrow)"/>
+          <path d="M830 90H880" marker-end="url(#sys-arrow)"/>
+          <path d="M480 240H340V150" marker-end="url(#sys-arrow)"/>
+          <path d="M760 270V305H380V150" marker-end="url(#sys-arrow)"/>
+          <path class="sys-dash" d="M830 240H880"/>
+        </g>
+        <!-- line labels -->
+        <g class="sys-label">
+          <text x="195" y="72" text-anchor="middle">BLE</text>
+          <text x="445" y="44" text-anchor="middle">GPIO 24</text>
+          <text x="655" y="44" text-anchor="middle">EN</text>
+          <text x="550" y="115" text-anchor="middle">GPIO 17, 27, 22, 23 → IN1–IN4</text>
+          <text x="855" y="78" text-anchor="middle">12 V</text>
+          <text x="410" y="232" text-anchor="middle">GPIO 13</text>
+          <text x="570" y="297" text-anchor="middle">I²C (SDA, SCL)</text>
+          <text x="855" y="230" text-anchor="middle">magnet</text>
+        </g>
+        <!-- boxes -->
+        <g class="sys-box"><rect x="20" y="45" width="140" height="80" rx="6"/>
+          <text class="sys-name" x="90" y="80" text-anchor="middle">iPhone app</text>
+          <text class="sys-sub" x="90" y="102" text-anchor="middle">SwiftUI</text></g>
+        <g class="sys-box sys-main"><rect x="230" y="30" width="180" height="120" rx="6"/>
+          <text class="sys-name" x="320" y="78" text-anchor="middle">Raspberry Pi 4</text>
+          <text class="sys-sub" x="320" y="100" text-anchor="middle">controller program</text>
+          <text class="sys-sub" x="320" y="120" text-anchor="middle">7 threads, C + ARM asm</text></g>
+        <g class="sys-box"><rect x="480" y="25" width="140" height="60" rx="6"/>
+          <text class="sys-name" x="550" y="52" text-anchor="middle">4N25</text>
+          <text class="sys-sub" x="550" y="72" text-anchor="middle">optocoupler</text></g>
+        <g class="sys-box"><rect x="690" y="25" width="140" height="125" rx="6"/>
+          <text class="sys-name" x="760" y="80" text-anchor="middle">SN754410NE</text>
+          <text class="sys-sub" x="760" y="102" text-anchor="middle">H-bridge</text></g>
+        <g class="sys-box"><rect x="880" y="25" width="100" height="245" rx="6"/>
+          <text class="sys-name" x="930" y="140" text-anchor="middle">NEMA 17</text>
+          <text class="sys-sub" x="930" y="162" text-anchor="middle">stepper and</text>
+          <text class="sys-sub" x="930" y="180" text-anchor="middle">propeller</text></g>
+        <g class="sys-box"><rect x="480" y="210" width="140" height="60" rx="6"/>
+          <text class="sys-name" x="550" y="237" text-anchor="middle">IR sensor</text>
+          <text class="sys-sub" x="550" y="257" text-anchor="middle">sees the 2 blades</text></g>
+        <g class="sys-box"><rect x="690" y="210" width="140" height="60" rx="6"/>
+          <text class="sys-name" x="760" y="237" text-anchor="middle">AS5600</text>
+          <text class="sys-sub" x="760" y="257" text-anchor="middle">magnetic encoder</text></g>
+      </svg>
+      <figcaption>The optocoupler isolates only the enable line. The four step inputs go straight to the H-bridge, with pull-down resistors so the motor stays off while the Pi boots. The full wiring is in the <a href="#motor-drive">motor drive</a> section.</figcaption>
+    </figure>
+  </section>
+
+  <!-- ============================================================== COMPONENTS -->
+  <section id="components" class="section">
+    <h2>Components</h2>
+    <p class="lede">PARMCO is seven parts working together. Each one below says what it does, how it works, and where its code or wiring lives in the repository.</p>
+
+    <nav class="comp-nav" aria-label="Components">
+      <a href="#app">Phone app</a>
+      <a href="#link">Bluetooth link</a>
+      <a href="#controller">Controller software</a>
+      <a href="#motor-drive">Motor drive</a>
+      <a href="#encoder">Position sensing</a>
+      <a href="#ir">Speed sensing</a>
+      <a href="#logging">Logging and analysis</a>
+    </nav>
+
+    <!-- ===== Phone app ===== -->
+    <article id="app" class="comp">
+      <header class="comp-head">
+        <h3>Phone app</h3>
+        <p class="comp-role">The control panel: every command starts here, and every reading ends up here.</p>
+      </header>
+      <div class="comp-body comp-body-fig">
+        <div class="comp-text">
+          <p>The iPhone app is written in SwiftUI and talks to the Pi with Apple's CoreBluetooth framework. On launch it reconnects to the last Pi it used; otherwise it scans for the PARMCO service and lists what it finds.</p>
+          <p>One screen holds everything: live IR RPM, encoder RPM and blade angle with a dial, start and stop, direction, Faster and Slower in 5% steps, Manual or Maintain mode, desired RPM, Calibrate Zero, Set to Zero, angle targets, data logging with marks, and a message log with plain-language errors.</p>
+          <p>A guided window helps set up the IR sensor: with the motor off, it shows the sensor's state 20 times a second while the potentiometer is adjusted, and checks that a blade is detected reliably.</p>
+        </div>
+        <figure class="comp-phone">
+          <img src="assets/appConnectedLightMode.png" alt="PARMCO iPhone app connected to the Pi, in light mode, showing the status, motor and position controls.">
+        </figure>
+      </div>
+      <dl class="facts">
+        <div><dt>Platform</dt><dd>iOS, SwiftUI, CoreBluetooth</dd></div>
+        <div><dt>Input checks</dt><dd>RPM outside 10–100 rejected on the phone and again on the Pi</dd></div>
+        <div><dt>Code</dt><dd><a href="https://github.com/Herring-UGAECSE-4235-F26/Group-2/tree/main/finalProj/Final/Code/iOS/PARMCO">Final/Code/iOS/PARMCO</a></dd></div>
+      </dl>
+    </article>
+
+    <!-- ===== Bluetooth link ===== -->
+    <article id="link" class="comp">
+      <header class="comp-head">
+        <h3>Bluetooth link</h3>
+        <p class="comp-role">Carries one line of text per command, and the Pi's replies and telemetry back.</p>
+      </header>
+      <div class="comp-body">
+        <div class="comp-text">
+          <p>iPhones cannot open classic Bluetooth serial ports, so the Pi runs a Bluetooth Low Energy (BLE) server. It publishes one service with two characteristics: the phone writes commands to one, and the Pi sends notifications on the other. The layout follows the widely used Nordic UART service.</p>
+          <p>The server is built on BlueZ, the Linux Bluetooth stack, through its D-Bus interface. At boot it waits for the Bluetooth adapter, registers the service, and advertises as <code>PARMCO</code>. Pairing uses "Just Works", and a forgotten phone can pair again without touching the Pi.</p>
+          <p>Every message is plain text, such as <code>RPM:45</code> or <code>ANGLE:90</code>, and each gets an <code>ACK</code> or <code>ERR</code> reply. Five times a second the Pi sends a telemetry line with speed, angle, mode and logging state. The same protocol also runs over classic Bluetooth serial (RFCOMM) for the earlier Android app.</p>
+        </div>
+      </div>
+      <dl class="facts">
+        <div><dt>Transport</dt><dd>BLE GATT (iPhone), RFCOMM channel 1 (Android)</dd></div>
+        <div><dt>Telemetry</dt><dd>5 lines per second</dd></div>
+        <div><dt>On connect</dt><dd>Manual, clockwise, 20 RPM, stopped, not calibrated</dd></div>
+        <div><dt>Code</dt><dd><a href="https://github.com/Herring-UGAECSE-4235-F26/Group-2/blob/main/finalProj/Final/Code/ble_server.c">ble_server.c</a></dd></div>
+      </dl>
+    </article>
+
+    <!-- ===== Controller software ===== -->
+    <article id="controller" class="comp">
+      <header class="comp-head">
+        <h3>Controller software</h3>
+        <p class="comp-role">Turns commands into precisely timed motor steps, using the sensors to check its work.</p>
+      </header>
+      <div class="comp-body">
+        <div class="comp-text">
+          <p>The controller is one C program on the Raspberry Pi 4 with seven threads. All commands go through a single parser, which only records what was asked for. One real-time thread, pinned to its own CPU core, is the only code that moves the motor; the others read the sensors, write logs and send telemetry.</p>
+          <p>Each step is timed against the Pi's 54 MHz hardware timer, with an assembly routine that waits for the exact moment to step. Speeds above 30 RPM are reached with a 200 RPM/s ramp, so the motor does not stall when it starts.</p>
+          <p>Angle moves use the encoder. The controller works out the shortest way to the target, steps there, waits 150 ms for the rotor to settle, and corrects if it is more than 0.75 step off. With feedback hold on, it then switches the coils off and watches the encoder: if the blade is pushed more than 1° away, it switches the coils back on and returns it.</p>
+          <p>In Maintain mode the controller compares the encoder RPM with the desired RPM and trims the step rate. If a push makes the motor slip, it realigns the coils with the rotor and ramps back up.</p>
+        </div>
+      </div>
+      <dl class="facts">
+        <div><dt>Language</dt><dd>C, with the step and enable routines in ARM assembly</dd></div>
+        <div><dt>Start-up</dt><dd>Runs by itself at power-up as a system service; no keyboard or monitor</dd></div>
+        <div><dt>Code</dt><dd><a href="https://github.com/Herring-UGAECSE-4235-F26/Group-2/blob/main/finalProj/Final/Code/parmco_final_controller.c">parmco_final_controller.c</a>, <a href="https://github.com/Herring-UGAECSE-4235-F26/Group-2/blob/main/finalProj/Final/Code/motor_driver.s">motor_driver.s</a></dd></div>
+        <div><dt>Documentation</dt><dd><a href="https://github.com/Herring-UGAECSE-4235-F26/Group-2/blob/main/finalProj/Final/Documentation/AI_Software_Documentation_Final.pdf">AI software documentation (PDF)</a></dd></div>
+      </dl>
+    </article>
+
+    <!-- ===== Motor drive ===== -->
+    <article id="motor-drive" class="comp">
+      <header class="comp-head">
+        <h3>Motor drive</h3>
+        <p class="comp-role">Switches 12 V through the motor coils on the Pi's command, without ever putting motor power near the Pi.</p>
+      </header>
+      <div class="comp-body">
+        <div class="comp-text">
+          <p>The motor is a NEMA 17 stepper (1.8° per step, about 37 Ω per coil) driven by an SN754410NE quad half-H bridge. Four Pi GPIO pins drive the bridge inputs; the controller energizes two coils at a time in a four-pattern sequence for full torque.</p>
+          <p>The bridge's enable line is driven through a 4N25 optocoupler. A 10 kΩ pull-down keeps the bridge disabled whenever the Pi's enable pin is low or floating, including during boot, and 1.8 kΩ pull-downs hold the step inputs low. Logic runs at 5 V and the coils at 12 V, both from the bench supply and never from the Pi.</p>
+        </div>
+      </div>
+      <figure class="schematic">
+        <a href="assets/schematic.png"><img src="assets/schematic.png" alt="PARMCO wiring schematic: Raspberry Pi 4, 4N25 optocoupler, SN754410NE H-bridge, NEMA 17 stepper, IR sensor module and AS5600 encoder, with the bench supplies and a common ground."></a>
+        <figcaption>Final wiring schematic (revision C, 2026-11-11). Select the image to open it full size.</figcaption>
+      </figure>
+      <dl class="facts">
+        <div><dt>Parts</dt><dd>NEMA 17 XY42STH34-0354A, SN754410NE, 4N25</dd></div>
+        <div><dt>Supplies</dt><dd>5 V logic, 12 V motor, common ground</dd></div>
+        <div><dt>Schematic source</dt><dd><a href="https://github.com/Herring-UGAECSE-4235-F26/Group-2/tree/main/finalProj/CP3/Documentation/Schematics">Documentation/Schematics</a></dd></div>
+      </dl>
+    </article>
+
+    <!-- ===== Encoder ===== -->
+    <article id="encoder" class="comp">
+      <header class="comp-head">
+        <h3>Position sensing</h3>
+        <p class="comp-role">Tells the controller where the blade actually is, independent of the steps it commanded.</p>
+      </header>
+      <div class="comp-body">
+        <div class="comp-text">
+          <p>An AS5600 magnetic encoder sits behind the motor, facing a magnet on the shaft. It reports the shaft angle as a 12-bit number, about 0.09° per count, over I²C. The controller reads it 100 times a second.</p>
+          <p>Because the reading is absolute, PARMCO can always find zero, even after the motor has lost steps. Calibrate Zero stores the current angle as 0°, and the controller keeps an unwrapped total so it can count whole revolutions. Encoder RPM is the angle change over the last half second.</p>
+          <p>One limitation showed up in testing: when the coils are energized, their magnetic field reaches the encoder and shifts the reading by a few degrees. The results below note where this matters.</p>
+        </div>
+      </div>
+      <dl class="facts">
+        <div><dt>Interface</dt><dd>I²C bus 1, address 0x36</dd></div>
+        <div><dt>Resolution</dt><dd>4096 counts per revolution</dd></div>
+        <div><dt>Code</dt><dd><a href="https://github.com/Herring-UGAECSE-4235-F26/Group-2/blob/main/finalProj/Final/Code/as5600.c">as5600.c</a></dd></div>
+      </dl>
+    </article>
+
+    <!-- ===== IR sensor ===== -->
+    <article id="ir" class="comp">
+      <header class="comp-head">
+        <h3>Speed sensing</h3>
+        <p class="comp-role">An independent check on speed: it counts the blades as they pass.</p>
+      </header>
+      <div class="comp-body">
+        <div class="comp-text">
+          <p>An IR obstacle-sensor module faces the propeller. Its output drops each time a blade passes, giving two pulses per revolution. The controller polls it about 2,000 times a second, timestamps each pulse, and computes RPM from the time between pulses. This is the RPM the app shows.</p>
+          <p>At low speed the pulses are far apart: one every 1.5 s at 20 RPM. That is why Maintain mode uses the encoder RPM for its corrections, and the IR sensor serves as the second, independent speed source.</p>
+        </div>
+      </div>
+      <dl class="facts">
+        <div><dt>Interface</dt><dd>GPIO 13, 3.3 V supply</dd></div>
+        <div><dt>Pulses</dt><dd>2 per revolution, 4 ms debounce</dd></div>
+        <div><dt>Set-up</dt><dd>Guided calibration window in the app</dd></div>
+      </dl>
+    </article>
+
+    <!-- ===== Logging and analysis ===== -->
+    <article id="logging" class="comp">
+      <header class="comp-head">
+        <h3>Logging and analysis</h3>
+        <p class="comp-role">Records what the system did, so every result can be traced back to raw data.</p>
+      </header>
+      <div class="comp-body">
+        <div class="comp-text">
+          <p>Logging starts and stops from the app, with an optional label for the test. The controller writes one CSV row every 10 ms: the commanded RPM and angle, the step count, the encoder angle, both RPM readings, the H-bridge enable state, and any marks or events.</p>
+          <p>A Python script reads the logs and produces every graph and table in the results below, so the numbers come straight from the data. Readings the logs cannot hold, such as protractor checks, are entered in small CSV files and added on the next run.</p>
+        </div>
+      </div>
+      <dl class="facts">
+        <div><dt>Rate</dt><dd>100 rows per second</dd></div>
+        <div><dt>Logs</dt><dd><a href="https://github.com/Herring-UGAECSE-4235-F26/Group-2/tree/main/finalProj/Final/Code/logs">Final/Code/logs</a> (42 test runs)</dd></div>
+        <div><dt>Analysis</dt><dd><a href="https://github.com/Herring-UGAECSE-4235-F26/Group-2/tree/main/finalProj/Final/Documentation/Analysis">Documentation/Analysis</a></dd></div>
+      </dl>
+    </article>
+  </section>
+
+  <!-- ========================================================== DESIGN TARGETS -->
+  <section id="targets" class="section">
+    <h2>Design targets</h2>
+    <p class="lede">What the finished system has to do, how PARMCO does it, and where it was tested.</p>
+    <div class="table-wrap">
+      <table class="targets">
+        <thead>
+          <tr><th scope="col">Target</th><th scope="col">How PARMCO meets it</th><th scope="col">Tested in</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Speed set from the phone, 10–100 RPM</th><td>Desired RPM entry plus Faster and Slower in 5% steps; out-of-range values are rejected</td><td><a href="#test-a">Test A</a></td></tr>
+          <tr><th scope="row">Speed reported accurately</th><td>Encoder and IR sensor measure speed independently; the app shows the IR value</td><td><a href="#test-a">Test A</a></td></tr>
+          <tr><th scope="row">Manual and Maintain modes</th><td>Maintain trims the step rate from encoder RPM and re-syncs the coils after a slip</td><td><a href="#test-e">Test E</a></td></tr>
+          <tr><th scope="row">Zero calibration and Set to Zero</th><td>Absolute encoder; position commands are refused until zero is calibrated</td><td><a href="#test-g">Test G</a></td></tr>
+          <tr><th scope="row">Angle targets within one step</th><td>Encoder-checked moves that correct until within 0.75 step</td><td><a href="#test-c">Test C</a>, <a href="#test-d">Test D</a></td></tr>
+          <tr><th scope="row">Position held without constant coil current</th><td>Feedback hold: coils off, corrected when the blade moves more than 1°</td><td><a href="#test-f">Test F</a></td></tr>
+          <tr><th scope="row">Over-range testing beyond 100 RPM</th><td>Unlock raises the limit to 400 RPM for tests only; Stop switches it off</td><td><a href="#test-b">Test B</a>, <a href="#test-g">Test G</a></td></tr>
+          <tr><th scope="row">Safe at power-up and on connect</th><td>Enable pulled low in hardware; known defaults on every connection; motor stops on disconnect</td><td>Bench checks</td></tr>
+          <tr><th scope="row">Runs without a keyboard or monitor</th><td>Starts at boot as a system service and reconnects to the phone by itself</td><td>Demo</td></tr>
+          <tr><th scope="row">Test data recorded</th><td>CSV logs at 100 Hz, started and marked from the app</td><td>All tests</td></tr>
+          <tr><th scope="row">AI as the primary author</th><td>All code and documentation generated by AI; human edits marked in the source</td><td><a href="#development">Development</a></td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
-  <section id="targets" class="section">
-    <h2>Design targets</h2>
-    <div class="ph ph-tall">[Design targets content]</div>
+  <!-- ================================================================= RESULTS -->
+  <section id="results" class="section">
+    <h2>Results</h2>
+    <p class="lede">Seven tests, recorded in 42 logs on November 18–19, 2026. Angles here are encoder readings; the protractor checks are in the final report. Every graph comes from the raw logs.</p>
+
+    <article id="test-a" class="test">
+      <div class="test-text">
+        <h3><span class="test-id">A</span>Speed sensing</h3>
+        <p>The motor ran 30 s at each speed from 10 to 100 RPM while the IR sensor, encoder and app reported speed.</p>
+        <p class="test-key">The encoder was within 0.11% of the command at every speed. The IR reading was within 0.01% at nine of ten speeds; at 40 RPM one short double count raised its average to +4.6%, still inside ±5%.</p>
+      </div>
+      <figure class="test-fig"><img src="assets/results/testA_rpm.png" alt="Graph of measured RPM against commanded RPM from 10 to 100 RPM for the IR sensor, encoder and app, with percent error below." loading="lazy"></figure>
+    </article>
+
+    <article id="test-b" class="test">
+      <div class="test-text">
+        <h3><span class="test-id">B</span>Missed steps past the limit</h3>
+        <p>With over-range unlocked, the motor ramped open-loop past 100 RPM until it lost sync, and the encoder showed how far it fell behind.</p>
+        <p class="test-key">All five runs lost sync at 291 ± 13 RPM, and the motor ended 14–17 revolutions behind its step count. Below that speed the encoder followed every step, about 23 ms behind.</p>
+      </div>
+      <figure class="test-fig"><img src="assets/results/testB_missed_steps.png" alt="Graph of commanded step angle and measured encoder angle during an over-range run, with the loss of sync marked." loading="lazy"></figure>
+    </article>
+
+    <article id="test-c" class="test">
+      <div class="test-text">
+        <h3><span class="test-id">C</span>Angle accuracy</h3>
+        <p>Six targets, approached ten times from each direction in shuffled order: 120 moves.</p>
+        <p class="test-key">All 120 moves settled within one step (1.8°). Approach direction made no measurable difference: −0.01° on average.</p>
+      </div>
+      <figure class="test-fig"><img src="assets/results/testC_angle_accuracy.png" alt="Dot plot of angle error for every trial at six targets, inside a plus or minus one step band." loading="lazy"></figure>
+    </article>
+
+    <article id="test-d" class="test">
+      <div class="test-text">
+        <h3><span class="test-id">D</span>Step response</h3>
+        <p>A 0° to 90° move, three times at 30, 60 and 90 RPM.</p>
+        <p class="test-key">Moves rose in 230–400 ms and settled in 470–650 ms, repeatable to within one 10 ms sample. Each move landed one step past 90° and stepped back, the encoder effect described under <a href="#encoder">position sensing</a>.</p>
+      </div>
+      <figure class="test-fig"><img src="assets/results/testD_step_response.png" alt="Graph of blade angle against time for 0 to 90 degree moves at three speeds." loading="lazy"></figure>
+    </article>
+
+    <article id="test-e" class="test">
+      <div class="test-text">
+        <h3><span class="test-id">E</span>Disturbance rejection</h3>
+        <p>At 20 RPM, the blade was pushed by hand five times in each mode.</p>
+        <p class="test-key">Both modes came back to 20 RPM after every push, in about half a second. Maintain re-synced the coils twice after hard pushes made the rotor slip.</p>
+      </div>
+      <figure class="test-fig"><img src="assets/results/testE_compare_MaintainE_ManualB.png" alt="Graph overlaying RPM against time for one Maintain run and one Manual run, with the push shaded." loading="lazy"></figure>
+    </article>
+
+    <article id="test-f" class="test">
+      <div class="test-text">
+        <h3><span class="test-id">F</span>Feedback hold</h3>
+        <p>Holding 90° with the coils off, the blade was nudged twice, then given a target between two steps.</p>
+        <p class="test-key">Each nudge took one correction, back within ±1° in 0.21 s and 0.55 s. The between-steps target held for 15 s with no corrections, so the hold does not hunt.</p>
+      </div>
+      <figure class="test-fig"><img src="assets/results/testF_hold.png" alt="Graph of angle error from the target with the plus or minus one degree band, and the H-bridge enable state below." loading="lazy"></figure>
+    </article>
+
+    <article id="test-g" class="test">
+      <div class="test-text">
+        <h3><span class="test-id">G</span>Return to zero after desync</h3>
+        <p>The motor was driven out of sync on purpose, then sent back to zero. Six runs, three in each direction.</p>
+        <p class="test-key">After losing 5.6 to 11 revolutions, every run returned to within 0.62° of zero in under 0.7 s, from anywhere between −163° and +175°.</p>
+      </div>
+      <figure class="test-fig"><img src="assets/results/testG_CWA_set_zero.png" alt="Graph of angle from zero during Set to Zero, ending inside the plus or minus one step band." loading="lazy"></figure>
+    </article>
   </section>
 
-  <section id="checkpoints" class="section">
-    <h2>Checkpoints</h2>
-    <!-- One article per checkpoint. Each has four blocks: Goals, Plan of attack,
-         AI interaction and Results. Replace each [placeholder] paragraph. -->
-    <nav class="cp-nav" aria-label="Checkpoints">
-      <a href="#cp1"><span class="cp-num" aria-hidden="true">1</span>Checkpoint 1</a>
-      <a href="#cp2"><span class="cp-num" aria-hidden="true">2</span>Checkpoint 2</a>
-      <a href="#cp3"><span class="cp-num" aria-hidden="true">3</span>Checkpoint 3</a>
-      <a href="#final"><span class="cp-num" aria-hidden="true">4</span>Final deliverable</a>
-    </nav>
+  <!-- ============================================================= DEVELOPMENT -->
+  <section id="development" class="section">
+    <h2>Development</h2>
 
-    <!-- ===== Checkpoint 1 ===== -->
-    <article id="cp1" class="cp">
-      <header class="cp-head">
-        <span class="cp-num" aria-hidden="true">1</span>
-        <div>
-          <h3>Checkpoint 1</h3>
-          <p class="cp-meta">Oct 20, 2026</p>
-        </div>
-      </header>
-      <div class="cp-grid">
-        <section class="cp-block">
-          <h4>Goals</h4>
+    <div class="ov-text dev-intro">
+      <!-- [HUMAN EDIT] filled section to discuss project overview (paragraph 2) -->
+      <!-- AI note (2026-11-28): moved here from the overview. The two links below now
+           point to the new sections; the last sentence still describes the old
+           checkpoint pages and is left for the team to reword. -->
+      <p>PARMCO is created over a seven week period with three progress checkpoints and one final checkpoint.
+        Checkpoints are designed to ensure steady progress and provide measurements of success and goal achievements.
+        Additionally, each checkpoint is designed to guide teams towards the final objective while allowing for creativity and problem solving.
+        Various design constraints and requirements must be met, in order to remain compliant with the project specifications and guidelines.
+        Project requirements are discussed in more detail under the <a href="#targets">Design Targets</a> section.
+        <a href="#development">Checkpoints</a> goes into detail about the design process and results for each checkpoint, leading up to the final project delivery.</p>
+      <!-- [END HUMAN EDIT] -->
+    </div>
+
+    <h3 class="sub">How the system was built up</h3>
+    <ol class="timeline">
+      <li>
+        <p class="tl-date">Oct 20, 2026</p>
+        <h4>Motor control</h4>
+        <p>Wiring, the pre-power inspection, keyboard control of the stepper, the assembly step and enable routines, and a stall-speed characterization.</p>
+        <details>
+          <summary>The team's goals and plan for this stage</summary>
           <!--[HUMAN EDIT]-->
           <p>Checkpoint one (CP1) serves to establishes a solid foundation for the project to come.
             The primary target of this checkpoint is to obtain a working skeleton of the project that will be further built on.
@@ -158,11 +482,8 @@
             After obtaining motor movement and control, a stall speed characterization must be conducted to ensure the motor meets performance specifications.
           </p>
           <!--[END HUMAN EDIT]needed to fill in CP1 goals-->
-        </section>
-        <section class="cp-block">
-          <h4>Plan of attack</h4>
           <!--[HUMAN EDIT]-->
-          <p>To achieve the goals set for CP1, the team will follow a structured approach:
+          <p>To achieve the goals set for CP1, the team will follow a structured approach:</p>
             <ol>
               <li>Define the project timeline and key milestones.</li>
               <li>Develop a design for the motor control system.</li>
@@ -172,106 +493,31 @@
               <li>Confirm circuit functionality through testing.</li>
               <li>Perform stall speed characterization tests on the motor.</li>
             </ol>
-          </p>
           <!--[END HUMAN EDIT]Filled in the teams plan of attack-->
-        </section>
-        <section class="cp-block cp-wide">
-          <h4>AI interaction</h4>
-          <p class="ph ph-text cp-ph">[Checkpoint 1: AI interaction]</p>
-        </section>
-        <section class="cp-block cp-wide">
-          <h4>Results</h4>
-          <p class="ph ph-text cp-ph">[Checkpoint 1: results]</p>
-        </section>
-      </div>
-    </article>
+        </details>
+      </li>
+      <li>
+        <p class="tl-date">Oct 29, 2026</p>
+        <h4>Phone control and speed sensing</h4>
+        <p>A Bluetooth serial server on the Pi, an Android app, continuous RPM control and the IR blade sensor.</p>
+      </li>
+      <li>
+        <p class="tl-date">Nov 12, 2026</p>
+        <h4>Position control</h4>
+        <p>The AS5600 encoder, zero calibration and angle targets, feedback hold, Maintain mode, data logging, and the move to Bluetooth LE with the iPhone app.</p>
+      </li>
+      <li>
+        <p class="tl-date">Nov 30, 2026</p>
+        <h4>Finished system</h4>
+        <p>Start-up at boot, hold on by default, Maintain and hold fixes, the IR calibration window, and the full test campaign.</p>
+      </li>
+    </ol>
 
-    <!-- ===== Checkpoint 2 ===== -->
-    <article id="cp2" class="cp">
-      <header class="cp-head">
-        <span class="cp-num" aria-hidden="true">2</span>
-        <div>
-          <h3>Checkpoint 2</h3>
-          <p class="cp-meta">Oct 29, 2026</p>
-        </div>
-      </header>
-      <div class="cp-grid">
-        <section class="cp-block">
-          <h4>Goals</h4>
-          <p class="ph ph-text cp-ph">[Checkpoint 2: goals]</p>
-        </section>
-        <section class="cp-block">
-          <h4>Plan of attack</h4>
-          <p class="ph ph-text cp-ph">[Checkpoint 2: plan of attack]</p>
-        </section>
-        <section class="cp-block cp-wide">
-          <h4>AI interaction</h4>
-          <p class="ph ph-text cp-ph">[Checkpoint 2: AI interaction]</p>
-        </section>
-        <section class="cp-block cp-wide">
-          <h4>Results</h4>
-          <p class="ph ph-text cp-ph">[Checkpoint 2: results]</p>
-        </section>
-      </div>
-    </article>
-
-    <!-- ===== Checkpoint 3 ===== -->
-    <article id="cp3" class="cp">
-      <header class="cp-head">
-        <span class="cp-num" aria-hidden="true">3</span>
-        <div>
-          <h3>Checkpoint 3</h3>
-          <p class="cp-meta">Nov 12, 2026</p>
-        </div>
-      </header>
-      <div class="cp-grid">
-        <section class="cp-block">
-          <h4>Goals</h4>
-          <p class="ph ph-text cp-ph">[Checkpoint 3: goals]</p>
-        </section>
-        <section class="cp-block">
-          <h4>Plan of attack</h4>
-          <p class="ph ph-text cp-ph">[Checkpoint 3: plan of attack]</p>
-        </section>
-        <section class="cp-block cp-wide">
-          <h4>AI interaction</h4>
-          <p class="ph ph-text cp-ph">[Checkpoint 3: AI interaction]</p>
-        </section>
-        <section class="cp-block cp-wide">
-          <h4>Results</h4>
-          <p class="ph ph-text cp-ph">[Checkpoint 3: results]</p>
-        </section>
-      </div>
-    </article>
-
-    <!-- ===== Final deliverable ===== -->
-    <article id="final" class="cp">
-      <header class="cp-head">
-        <span class="cp-num" aria-hidden="true">4</span>
-        <div>
-          <h3>Final deliverable</h3>
-          <p class="cp-meta">Nov 30, 2026</p>
-        </div>
-      </header>
-      <div class="cp-grid">
-        <section class="cp-block">
-          <h4>Goals</h4>
-          <p class="ph ph-text cp-ph">[Final deliverable: goals]</p>
-        </section>
-        <section class="cp-block">
-          <h4>Plan of attack</h4>
-          <p class="ph ph-text cp-ph">[Final deliverable: plan of attack]</p>
-        </section>
-        <section class="cp-block cp-wide">
-          <h4>AI interaction</h4>
-          <p class="ph ph-text cp-ph">[Final deliverable: AI interaction]</p>
-        </section>
-        <section class="cp-block cp-wide">
-          <h4>Results</h4>
-          <p class="ph ph-text cp-ph">[Final deliverable: results]</p>
-        </section>
-      </div>
-    </article>
+    <h3 class="sub">Working with AI</h3>
+    <div class="ov-text dev-ai">
+      <p>AI wrote all of PARMCO's code and documentation; the team set the requirements, built and checked the hardware, ran every test, and reported back what the hardware did. Several tools were used along the way: ChatGPT, Gemini and Claude. The prompts and full conversation logs are kept in the repository's Documentation folders.</p>
+      <p>Any change a team member makes by hand is marked in the source with <code>[HUMAN EDIT]</code> so it can be told apart from the AI's work. The <a href="https://github.com/Herring-UGAECSE-4235-F26/Group-2/blob/main/finalProj/Final/Documentation/AI_Software_Documentation_Final.pdf">AI software documentation</a> describes every part of the final code in detail.</p>
+    </div>
   </section>
 </main>
 
