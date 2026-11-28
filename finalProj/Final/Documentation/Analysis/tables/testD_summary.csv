@@ -1,0 +1,4 @@
+speed_rpm,n_runs,rise_ms_mean,rise_ms_std,settle_ms_mean,settle_ms_std,overshoot_pct_mean,overshoot_pct_std,final_err_deg_mean,final_err_deg_std,protractor_err_deg_mean,protractor_err_deg_std,peak_move_rpm_mean,peak_move_rpm_std
+30,3,400.000,0.000,650.000,0.000,2.056,0.000,0.090,0.000,,,30.000,0.000
+60,3,230.000,0.000,466.667,5.774,2.056,0.000,0.091,0.001,,,60.000,0.000
+90,3,230.000,0.000,470.000,0.000,2.056,0.000,0.090,0.001,,,62.810,0.000

@@ -1,0 +1,6 @@
+run,log,sync_lost_s,sync_lost_step_rpm,encoder_delay_ms,final_divergence_deg,final_divergence_steps,final_divergence_rev,last_enc_angle_deg,protractor_deg,enc_minus_protractor_deg
+B1,log_2026-11-18_14-28-27_testB1.csv,31.72,285.00,22.42,6169.55,3427.53,17.14,200.65,,
+B2,log_2026-11-18_14-16-39_testB2.csv,29.80,270.00,22.47,5255.69,2919.83,14.60,272.11,,
+B3,log_2026-11-18_14-22-35_testB3.csv,25.94,300.00,21.57,5711.37,3172.98,15.86,302.43,,
+B4,log_2026-11-18_14-24-03_testB4.csv,26.76,298.52,22.87,5058.99,2810.55,14.05,288.81,,
+B5,log_2026-11-18_14-25-26_testB5.csv,24.86,300.00,23.65,5101.86,2834.37,14.17,226.14,,

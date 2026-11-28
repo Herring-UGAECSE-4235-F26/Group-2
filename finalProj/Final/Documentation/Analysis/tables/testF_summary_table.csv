@@ -1,0 +1,4 @@
+Event,Peak error,Time to return within ±1°,Final error,Corrections (enable pulses)
+Nudge 1,+12.0°,0.21 s,+0.35°,1
+Nudge 2,+28.9°,0.55 s,+0.34°,1
+Half-step target 90.9° (held at 91.8°),–,–,+0.66°,0

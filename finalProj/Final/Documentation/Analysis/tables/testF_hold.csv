@@ -1,0 +1,4 @@
+event,t_s,error_before_coils_on_deg,peak_error_deg,return_within_1deg_s,coils_on_s,final_error_deg,corrections,idle_current_A,correcting_current_A
+Nudge 1,5.620,0.700,12.040,0.210,0.350,0.350,1,,
+Nudge 2,15.370,0.350,28.920,0.550,0.690,0.343,1,,
+Half-step target 90.9° (held at 91.8°),29.480,,,,,0.665,0,,

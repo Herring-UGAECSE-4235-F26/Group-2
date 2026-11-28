@@ -1,0 +1,11 @@
+run,mode,log,push_start_s,push_marked_s,rpm_before,lowest_rpm,release_s,recovery_s,recovery_from_mark_s,resync_events,rpm_last_2s
+Maintain A,Maintain,log_2026-11-19_00-25-19_testEMainA.csv,5.360,4.270,19.959,7.800,3.070,0.610,0.000,0,19.943
+Maintain B,Maintain,log_2026-11-19_00-30-18_testEMainB.csv,5.180,3.190,19.964,1.170,2.520,0.510,0.000,1,19.851
+Maintain C,Maintain,log_2026-11-19_00-31-04_testEMainC.csv,5.170,2.340,19.972,3.680,1.190,1.250,0.100,1,20.019
+Maintain D,Maintain,log_2026-11-19_00-31-41_testEMainD.csv,4.590,2.160,19.970,10.400,1.800,0.830,0.470,0,19.999
+Maintain E,Maintain,log_2026-11-19_00-32-10_testEMainE.csv,5.400,2.070,19.952,5.290,0.370,0.510,0.000,0,19.999
+Manual A,Manual,log_2026-11-19_00-33-35_testEManA.csv,4.910,3.010,20.002,4.570,1.950,0.490,0.000,0,20.039
+Manual B,Manual,log_2026-11-19_00-34-02_testEManB.csv,5.000,2.610,20.001,4.750,1.780,0.430,0.000,0,20.039
+Manual C,Manual,log_2026-11-19_00-34-37_testEManC.csv,5.170,2.570,19.999,19.280,1.840,0.510,0.000,0,20.060
+Manual D,Manual,log_2026-11-19_00-35-04_testEManD.csv,4.990,2.660,19.999,9.510,1.540,0.450,0.000,0,20.077
+Manual E,Manual,log_2026-11-19_00-35-31_testEManE.csv,5.810,2.430,20.002,12.110,0.970,0.430,0.000,0,19.977
