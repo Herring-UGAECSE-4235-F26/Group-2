@@ -33,6 +33,16 @@ os.makedirs(FIG, exist_ok=True)
 os.makedirs(TAB, exist_ok=True)
 
 STEP = 1.8                      # full step, deg
+
+# Run-sheet values. These only fill blank cells in the testX_*.csv files;
+# anything typed into a CSV wins.
+SHEET_D_PROTRACTOR = {r: 90.0 for r in
+                      ["30A", "30B", "30C", "60A", "60B", "60C", "90A", "90B", "90C"]}  # all read 90 -> error 0
+SHEET_F_CURRENTS = {"idle": 0.002, "correcting": 0.112}     # A, from the video
+SHEET_G = {                                                  # run: (offset before zero, final reading), protractor deg
+    "GCWA": (225, 0), "GCWB": (196, 0), "GCWC": (295, 0),
+    "GCCW": (82, 0), "GCCWB": (175, 0), "GCCWC": (355, 0)}
+
 # Categorical palette (fixed order) and neutrals
 C1, C2, C3, C4 = "#257de0", "#f47230", "#00b894", "#f2a600"
 INK, INK2, GRID, BAND = "#191919", "#666666", "#e6e6e6", "#d9d9d9"
@@ -419,7 +429,9 @@ def d_protractor():
         pd.DataFrame({"run": runs, "protractor_deg": ""}).to_csv(D_PROTRACTOR, index=False)
     r = pd.read_csv(D_PROTRACTOR)
     r["protractor_deg"] = pd.to_numeric(r.protractor_deg, errors="coerce")
-    return r.set_index("run").protractor_deg
+    r = r.set_index("run")
+    r["protractor_deg"] = r.protractor_deg.fillna(pd.Series(SHEET_D_PROTRACTOR))
+    return r.protractor_deg
 
 
 def d_metrics(f):
@@ -668,7 +680,9 @@ def f_currents():
             F_CURRENTS, index=False)
     r = pd.read_csv(F_CURRENTS)
     r["current_A"] = pd.to_numeric(r.current_A, errors="coerce")
-    return list(r.current_A.values) + [np.nan] * (2 - len(r))
+    idle, corr = (list(r.current_A.values) + [np.nan] * 2)[:2]
+    return [SHEET_F_CURRENTS["idle"] if idle != idle else idle,
+            SHEET_F_CURRENTS["correcting"] if corr != corr else corr]
 
 
 def f_analysis():
@@ -727,7 +741,7 @@ def test_f():
     tbl["correcting_current_A"] = corr_a
     tbl.to_csv(os.path.join(TAB, "testF_hold.csv"), index=False, float_format="%.3f")
 
-    cur = (f"Supply current: idle {idle_a:.2f} A, correcting {corr_a:.2f} A (from the video)."
+    cur = (f"Supply current: idle {idle_a:.3f} A, correcting {corr_a:.3f} A (from the video)."
            if idle_a == idle_a and corr_a == corr_a else
            "Supply current (idle / correcting): pending, read from the video into testF_currents.csv.")
     fig, (ax, bx) = plt.subplots(2, 1, figsize=(8, 5.8), sharex=True, gridspec_kw={"height_ratios": [2.6, 0.9]})
@@ -790,8 +804,8 @@ def f_table_figure(tbl, idle_a, corr_a, f):
             cell.set_facecolor("#f0f0f0"); cell.set_text_props(weight="bold", color=INK)
         else:
             cell.set_text_props(color=INK)
-    cur = [["Idle (coils off, holding)", "pending" if idle_a != idle_a else f"{idle_a:.2f} A"],
-           ["Correcting (coils on)", "pending" if corr_a != corr_a else f"{corr_a:.2f} A"]]
+    cur = [["Idle (coils off, holding)", "pending" if idle_a != idle_a else f"{idle_a:.3f} A"],
+           ["Correcting (coils on)", "pending" if corr_a != corr_a else f"{corr_a:.3f} A"]]
     tc = ax.table(cellText=cur, colLabels=["Supply current (from video)", "Current"], cellLoc="center",
                   colLoc="center", bbox=[0.2, 0.0, 0.6, 0.24], colWidths=[0.65, 0.35])
     tc.auto_set_font_size(False)
@@ -820,7 +834,10 @@ def g_protractor():
     r = pd.read_csv(G_PROTRACTOR)
     for c in ["offset_before_protractor_deg", "final_protractor_deg"]:
         r[c] = pd.to_numeric(r[c], errors="coerce")
-    return r.set_index("run")
+    r = r.set_index("run")
+    for c, k in [("offset_before_protractor_deg", 0), ("final_protractor_deg", 1)]:
+        r[c] = r[c].fillna(pd.Series({run: v[k] for run, v in SHEET_G.items()}))
+    return r
 
 
 def g_metrics(f):

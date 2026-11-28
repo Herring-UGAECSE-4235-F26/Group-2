@@ -1,4 +1,4 @@
 Commanded speed,Rise time,Settling time,Overshoot,Final error (encoder),Final error (protractor),Runs
-30 RPM,400 ms,650 ms,2.1%,+0.09°,pending,3
-60 RPM,230 ms,467 ms,2.1%,+0.09°,pending,3
-90 RPM,230 ms,470 ms,2.1%,+0.09°,pending,3
+30 RPM,400 ms,650 ms,2.1%,+0.09°,+0.00°,3
+60 RPM,230 ms,467 ms,2.1%,+0.09°,+0.00°,3
+90 RPM,230 ms,470 ms,2.1%,+0.09°,+0.00°,3

@@ -1,7 +1,7 @@
 Run,Over-range direction,Divergence at end of run,Offset before set to zero (encoder),Offset before set to zero (protractor),Final angle (encoder),Final protractor reading,Final protractor error
-GCWA,CW,"3,098° (+8.6 rev)",−134.7°,pending,+0.62°,pending,pending
-GCWB,CW,"2,026° (+5.6 rev)",−163.2°,pending,+0.62°,pending,pending
-GCWC,CW,"2,207° (+6.1 rev)",−68.3°,pending,+0.62°,pending,pending
-GCCW,CCW,"−3,957° (−11.0 rev)",+82.0°,pending,+0.62°,pending,pending
-GCCWB,CCW,"−2,153° (−6.0 rev)",+175.4°,pending,+0.62°,pending,pending
-GCCWC,CCW,"−2,087° (−5.8 rev)",−4.0°,pending,+0.53°,pending,pending
+GCWA,CW,"3,098° (+8.6 rev)",−134.7°,−135.0°,+0.62°,+0.0°,+0.0°
+GCWB,CW,"2,026° (+5.6 rev)",−163.2°,−164.0°,+0.62°,+0.0°,+0.0°
+GCWC,CW,"2,207° (+6.1 rev)",−68.3°,−65.0°,+0.62°,+0.0°,+0.0°
+GCCW,CCW,"−3,957° (−11.0 rev)",+82.0°,+82.0°,+0.62°,+0.0°,+0.0°
+GCCWB,CCW,"−2,153° (−6.0 rev)",+175.4°,+175.0°,+0.62°,+0.0°,+0.0°
+GCCWC,CCW,"−2,087° (−5.8 rev)",−4.0°,−5.0°,+0.53°,+0.0°,+0.0°
