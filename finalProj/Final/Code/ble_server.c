@@ -25,6 +25,9 @@
  *      into notifications. Long lines are split into chunks that fit the
  *      negotiated ATT MTU (reported by BlueZ in the WriteValue options).
  *
+ * Comment pass (Claude, 2026-11-27): more explanatory comments added after
+ * checkpoint feedback. Comments only: the compiled code is unchanged.
+ *
  * Library attribution: GLib/GIO (LGPL-2.1+, the GNOME Project) provides the
  * D-Bus client/server used here; BlueZ (bluetoothd) is the Linux Bluetooth
  * stack that turns these D-Bus objects into a real GATT service.
@@ -53,6 +56,9 @@
 
 #define RX_BUF_MAX       256
 
+/* D-Bus interface descriptions for the objects this program exports. GDBus
+ * uses them to check incoming calls and to answer property reads. The method
+ * and property names are fixed by the BlueZ API documentation. */
 static const gchar introspection_xml[] =
     "<node>"
     "  <interface name='org.freedesktop.DBus.ObjectManager'>"
@@ -100,8 +106,12 @@ static const gchar introspection_xml[] =
     "  </interface>"
     "</node>";
 
+/* Each exported object is registered with one of these ids as its user_data,
+ * so the shared handlers below know which object a call is for. */
 enum obj_id { OBJ_APP = 1, OBJ_SERVICE, OBJ_RX, OBJ_TX, OBJ_ADV, OBJ_AGENT };
 
+/* Server state. bus/loop belong to the BLE thread; reg_ids holds the six
+ * object registrations so they can be removed at shutdown. */
 static GDBusNodeInfo   *node_info;
 static GDBusConnection *bus;
 static GMainLoop       *loop;
@@ -115,17 +125,21 @@ static ble_line_cb      line_cb;
 static ble_conn_cb      conn_cb;
 static int              use_secure;
 
+/* Connection state shared with the controller's threads (tx_lock).
+ * notifying = the phone is subscribed to TX, i.e. connected. */
 static pthread_mutex_t  tx_lock = PTHREAD_MUTEX_INITIALIZER;
 static volatile int     notifying;
 static volatile int     att_mtu = 23;          /* default ATT MTU */
 static char             device_path[128];      /* BlueZ path of the phone */
 
+/* Bytes of a command line received so far (BLE thread only). */
 static char             rx_buf[RX_BUF_MAX];
 static size_t           rx_len;
 static int              rx_overflow;
 
 /* ------------------------------------------------------------------ helpers */
 
+/* GATT flags: RX accepts writes (encrypted ones only with -s); TX notifies. */
 static GVariant *flags_variant(int id)
 {
     GVariantBuilder b;
@@ -140,11 +154,14 @@ static GVariant *flags_variant(int id)
     return g_variant_builder_end(&b);
 }
 
+/* An empty byte array (ay), the value returned for reads. */
 static GVariant *empty_bytes(void)
 {
     return g_variant_new_fixed_array(G_VARIANT_TYPE_BYTE, NULL, 0, 1);
 }
 
+/* Value of property 'name' on object 'id', or NULL if it has none. Used both
+ * for single property reads and to build GetManagedObjects. */
 static GVariant *object_property(int id, const gchar *name)
 {
     switch (id) {
@@ -186,6 +203,8 @@ static GVariant *interface_props(int id, const char *iface)
     return g_variant_builder_end(&b);
 }
 
+/* Add one object (path -> interface -> properties) to a GetManagedObjects
+ * reply. */
 static void add_object(GVariantBuilder *objs, const char *path, int id, const char *iface)
 {
     GVariantBuilder ifaces;
@@ -194,6 +213,8 @@ static void add_object(GVariantBuilder *objs, const char *path, int id, const ch
     g_variant_builder_add(objs, "{o@a{sa{sv}}}", path, g_variant_builder_end(&ifaces));
 }
 
+/* Record connect (1) / disconnect (0) and tell the controller once per change.
+ * A disconnect also forgets the phone's path, MTU and any half-received line. */
 static void set_connected(int c)
 {
     int changed;
@@ -222,6 +243,9 @@ static void trust_device(const char *path)
 
 /* -------------------------------------------------------- method handlers */
 
+/* RX WriteValue: append the bytes to rx_buf and pass every complete line
+ * (ended by '\n', '\r' ignored) to the controller. A line longer than the
+ * buffer is dropped whole rather than cut. */
 static void handle_write(GVariant *params)
 {
     GVariant *value = NULL, *options = NULL;
@@ -257,6 +281,10 @@ static void handle_write(GVariant *params)
     g_variant_unref(options);
 }
 
+/* Every D-Bus method call on our objects arrives here. BlueZ calls
+ * GetManagedObjects while registering, WriteValue for each phone write,
+ * StartNotify/StopNotify when the phone subscribes/unsubscribes, and the Agent1
+ * methods while pairing. */
 static void method_call(GDBusConnection *c, const gchar *sender, const gchar *path,
                         const gchar *iface, const gchar *method, GVariant *params,
                         GDBusMethodInvocation *inv, gpointer user_data)
@@ -310,6 +338,7 @@ static void method_call(GDBusConnection *c, const gchar *sender, const gchar *pa
     }
 }
 
+/* org.freedesktop.DBus.Properties.Get on any of our objects. */
 static GVariant *get_property(GDBusConnection *c, const gchar *sender, const gchar *path,
                               const gchar *iface, const gchar *name, GError **err,
                               gpointer user_data)
@@ -320,6 +349,7 @@ static GVariant *get_property(GDBusConnection *c, const gchar *sender, const gch
     return v;
 }
 
+/* Handlers shared by all exported objects (properties are read-only). */
 static const GDBusInterfaceVTable vtable = { method_call, get_property, NULL, { 0 } };
 
 /* Backup disconnect detection: BlueZ Device1.Connected -> false for our phone. */
@@ -379,6 +409,8 @@ static gboolean reclaim_agent(gpointer unused)
 
 /* ------------------------------------------------------------ registration */
 
+/* Completion callback for the asynchronous BlueZ calls: prints whether each
+ * registration ('what') succeeded. */
 static void register_done(GObject *src, GAsyncResult *res, gpointer what)
 {
     GError *err = NULL;
@@ -394,6 +426,7 @@ static void register_done(GObject *src, GAsyncResult *res, gpointer what)
     fflush(stdout);
 }
 
+/* Publish one object at 'path' with interface 'iface'; returns 0 on success. */
 static int export_object(int slot, const char *path, const char *iface, int id)
 {
     GError *err = NULL;
@@ -408,6 +441,10 @@ static int export_object(int slot, const char *path, const char *iface, int id)
     return 0;
 }
 
+/* The BLE thread: connect to the system bus, export the objects, wait for the
+ * adapter, set it up, register the agent, GATT application and advertisement,
+ * then run the GLib main loop until ble_server_stop(). All D-Bus callbacks run
+ * on this thread. */
 static void *ble_thread_main(void *arg)
 {
     (void)arg;
@@ -519,6 +556,7 @@ out:
 
 /* -------------------------------------------------------------- public API */
 
+/* Public API (see ble_server.h). */
 int ble_server_start(ble_line_cb on_line, ble_conn_cb on_conn, int secure)
 {
     GError *err = NULL;
@@ -551,6 +589,9 @@ int ble_is_connected(void)
     return notifying;
 }
 
+/* Send one line to the phone as TX notifications. Each chunk is MTU - 3 bytes
+ * (the ATT header), kept between 20 and 180; the app re-joins chunks at '\n'.
+ * Safe to call from any thread. */
 int ble_send_line(const char *line)
 {
     int rc = -1;

@@ -619,20 +619,6 @@ def test_e():
     s.insert(0, "n_runs", t.groupby("mode").size())
     s.to_csv(os.path.join(TAB, "testE_summary.csv"), float_format="%.3f")
 
-    main = [f for f in files if "EMain" in f][0]
-    man = [f for f in files if "EMan" in f and "EMain" not in f][0]
-    fig, axes = plt.subplots(2, 1, figsize=(7.8, 6.4), sharex=True)
-    e_plot(axes[0], main, C1, "Maintain mode at 20 RPM (run A)")
-    e_plot(axes[1], man, C2, "Manual mode at 20 RPM (run A)")
-    axes[0].legend(loc="upper center", fontsize=8, ncol=4, columnspacing=1.0, handlelength=1.5,
-                   bbox_to_anchor=(0.5, 1.22), frameon=False)
-    axes[1].set_xlabel("Time from push-start mark (s)")
-    fig.suptitle("Test E: disturbance rejection", x=0.02, y=1.02, ha="left", fontsize=11, color=INK)
-    caption(fig, f"Logs: {name(main)}, {name(man)} (run A in each mode; all ten runs are in figures/per_run/testE). "
-            "RPM is enc_rpm, the column Maintain uses as feedback (0.5 s window), lightly smoothed for display. "
-            "Release = the lowest point, since the release mark was pressed by hand after letting go; recovery = "
-            "from release until back within ±5% of 20 RPM for at least 1 s.")
-    save(fig, "testE_disturbance.png")
     e_table_figure(s)
     return s
 
@@ -890,37 +876,11 @@ def g_run_plot(ax, f, title):
     return m
 
 
-def g_zoom_plot(ax, files, title):
-    ax.axhspan(-STEP, STEP, color=BAND, alpha=0.7, lw=0, label="0° ± 1 step (1.8°)")
-    ax.axhline(0, color=INK2, lw=1, ls="--")
-    for k, f in enumerate(files):
-        d, t, a, b, pos, s0, e0, m = g_metrics(f)
-        w = (t >= t[pos[0]] - 0.3) & (t <= t[pos[0]] + 1.5)
-        col = C2 if m["direction"] == "CCW" else C1
-        ax.plot(t[w] - t[pos[0]], wrap180(d.enc_angle_deg.values[w]), color=col, lw=1.2, alpha=0.9)
-    ax.plot([], [], color=C1, lw=1.2, label="CW over-range runs")
-    ax.plot([], [], color=C2, lw=1.2, label="CCW over-range runs")
-    ax.set_ylim(-10, 10)
-    ax.set_xlim(-0.3, 1.5)
-    ax.set_xlabel("Time from set to zero (s)")
-    ax.set_ylabel("Angle from 0° (deg)")
-    ax.legend(loc="upper right", fontsize=8, frameon=True, facecolor="white", edgecolor="white", framealpha=1)
-    ax.set_title(title, loc="left", fontsize=10, color=INK)
-
-
 def test_g():
     files = logs("testG")
     tbl = pd.DataFrame([g_metrics(f)[7] for f in files])
     tbl.to_csv(os.path.join(TAB, "testG_desync.csv"), index=False, float_format="%.3f")
 
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(11, 4.6), gridspec_kw={"width_ratios": [1.25, 1]})
-    g_run_plot(ax, files[0], f"Over-range run ({tbl.run[0]})")
-    g_zoom_plot(bx, files, "Set to zero, zoomed (all 6 runs)")
-    fig.suptitle("Test G: forced desync and return to zero", x=0.02, ha="left", fontsize=11, color=INK)
-    caption(fig, "Logs: " + ", ".join(name(f) for f in files) + ". Full step (1.8°). Left: one over-range run; every "
-            "run is in figures/per_run/testG. Right: encoder angle from 0° during set to zero, clipped at ±10°; each run "
-            "starts from its offset in the table (−163° to +175°).")
-    save(fig, "testG_desync.png")
     g_table_figure(tbl)
     return tbl
 
@@ -1089,32 +1049,6 @@ def runs_e():
         save(fig, os.path.join("per_run", "testE", f"testE_{mode}_{run}.png"))
 
 
-def runs_f():
-    run_dir("testF")
-    f = logs("testF")[0]
-    d = read(f)
-    t = (d.time_s - d.time_s.iloc[0]).values
-    en = d.enable.values
-    held = np.floor(d.cmd_angle_deg.values / STEP + 0.5) * STEP
-    err = wrap180(d.enc_angle_deg.values - held)
-    fig, ax = plt.subplots(figsize=(7.5, 4.2))
-    ax.axhspan(-1, 1, color=BAND, alpha=0.6, lw=0, label="±1° hold band")
-    on = np.where(np.diff(np.r_[0, en, 0]) != 0)[0]
-    for k, (s0, s1) in enumerate(zip(on[::2], on[1::2])):
-        ax.axvspan(t[s0], t[min(s1, len(t) - 1)], color=C2, alpha=0.25, lw=0,
-                   label="H-bridge enabled (correcting)" if k == 0 else None)
-    ax.axhline(0, color=INK2, lw=1)
-    ax.plot(t, err, color=C1, lw=1.5, label="encoder − held target")
-    ax.set_ylim(-6, 32)
-    ax.set_xlabel("Time from start of log (s)")
-    ax.set_ylabel("Angle error from target (deg)")
-    ax.legend(loc="upper right", fontsize=8)
-    ax.set_title("Test F: feedback hold (90°, two nudges, then 90.9°)", loc="left", fontsize=11, color=INK)
-    caption(fig, f"Log: {name(f)}. Full step (1.8°): 90.9° is held at the nearest step, 91.8°. Orange spans: coils "
-            "on for a correction; coils off the rest of the time.")
-    save(fig, os.path.join("per_run", "testF", "testF_hold.png"))
-
-
 def runs_g():
     run_dir("testG")
     for f in logs("testG"):
@@ -1185,11 +1119,11 @@ def compare_e(main_run="E", man_run="B"):
             "from the RPM data: from where the speed starts to fall away from 20 RPM to the lowest point (release), "
             "since the hand-pressed marks lag the real push. Bars above the curves: recovery from the lowest point (release) until back "
             "within ±5% of 20 RPM for at least 1 s.")
-    save(fig, os.path.join("per_run", "testE", f"testE_compare_Maintain{main_run}_Manual{man_run}.png"))
+    save(fig, f"testE_compare_Maintain{main_run}_Manual{man_run}.png")
 
 
 def per_run_all():
-    for fn in (runs_a, runs_b, runs_c, runs_d, runs_e, runs_f, runs_g, compare_e):
+    for fn in (runs_a, runs_b, runs_c, runs_d, runs_e, runs_g, compare_e):
         fn()
 
 

@@ -32,6 +32,9 @@
  *     20 times a second (IRCAL:blade=0|1;edges=n;rpm=x) so the app can guide
  *     the user through setting the sensor's potentiometer
  *
+ * Comment pass (Claude, 2026-11-27): more explanatory comments added after
+ * checkpoint feedback. Comments only: the compiled code is unchanged.
+ *
  * Build: make      Run: sudo ./parmco_final [-i] [-n] [-s] [-l logdir]
  *   -i  invert encoder direction (if the app angle runs opposite the protractor)
  *   -n  feedback hold OFF by default (it is ON otherwise; -H kept for old scripts)
@@ -72,6 +75,10 @@ extern unsigned int get_timer_frequency(void);
 extern unsigned int get_current_timer(void);
 
 /* ------------------------------------------------------------ configuration */
+/* GPIO numbers passed to the class library (E4235_Select/Read/Write).
+ * PIN_ENABLE drives the 4N25 optocoupler that enables the SN754410NE H-bridge;
+ * PIN_A..PIN_D are the driver inputs 1A, 2A, 3A, 4A; PIN_IR is the IR sensor
+ * output (0 while a blade blocks the beam). */
 #define PIN_ENABLE        24
 #define PIN_A             17
 #define PIN_B             27
@@ -86,6 +93,9 @@ extern unsigned int get_current_timer(void);
 #define STEPS_PER_REV     200
 #define STEP_DEG          (360.0f / STEPS_PER_REV)
 
+/* Speed limits (RPM). The spec allows 10-100 RPM; over-range unlock raises the
+ * ceiling to 400 RPM for Tests B and G only. The motor can start instantly at up
+ * to RPM_START; anything faster is reached through the RAMP_RPM_PER_S ramp. */
 #define RPM_MIN           10.0f
 #define RPM_MAX           100.0f
 #define RPM_UNLOCK_MAX    400.0f
@@ -94,11 +104,13 @@ extern unsigned int get_current_timer(void);
 #define RAMP_RPM_PER_S    200.0f     /* acceleration limit */
 #define FASTER_FACTOR     1.05f      /* ~5% per press */
 
+/* Position moves and the feedback hold (see move_service() and motor_thread). */
 #define MOVE_SETTLE_S     0.15       /* wait after a move before reading encoder */
 #define MOVE_TOL_DEG      1.35f      /* correct again only if error > 0.75 step */
 #define MOVE_MAX_ITER     4
 #define HOLD_BAND_DEG     1.0f       /* feedback hold band (+/-) */
 
+/* Sensing, telemetry and logging rates. */
 #define IR_PULSES_PER_REV 2
 #define IR_DEBOUNCE_S     0.004
 #define ENC_WINDOW        50         /* 50 samples @ 100 Hz = 0.5 s */
@@ -108,14 +120,23 @@ extern unsigned int get_current_timer(void);
 #define MAX_LINE          160
 
 /* ------------------------------------------------------------------- state */
+/* What the motor thread is doing right now:
+ *   ACT_IDLE  stopped (coils off, or on after a move with hold switched off)
+ *   ACT_RUN   continuous rotation at the (ramped) desired RPM
+ *   ACT_MOVE  an encoder-driven position move or hold correction
+ *   ACT_HOLD  coils off, encoder watched every 10 ms (feedback hold) */
 typedef enum { ACT_IDLE, ACT_RUN, ACT_MOVE, ACT_HOLD } activity_t;
 typedef enum { SRC_RFCOMM, SRC_BLE } source_t;
 
+/* Cleared by SIGINT/SIGTERM; every thread loop checks it and exits. */
 static volatile sig_atomic_t run_program = 1;
 static unsigned int timer_freq = 54000000U;
 static int motor_pins[4] = { PIN_A, PIN_B, PIN_C, PIN_D };
 
 /* Command/request state (state_lock) */
+/* Locking rule used throughout: copy what you need while holding the lock,
+ * release it, then act on the copy. No lock is ever held during a motor step,
+ * a sleep, a file write or a Bluetooth send. */
 static pthread_mutex_t state_lock = PTHREAD_MUTEX_INITIALIZER;
 static int   req_run;                 /* continuous run requested */
 static int   dir_cw = 1;              /* 1 = CW (assembly direction 1) */
@@ -179,6 +200,7 @@ static pthread_mutex_t rf_lock = PTHREAD_MUTEX_INITIALIZER;
 static int rf_client = -1;
 
 /* ---------------------------------------------------------------- helpers */
+/* Seconds on the monotonic clock (never jumps when the wall clock is set). */
 static double now_s(void)
 {
     struct timespec ts;
@@ -186,29 +208,38 @@ static double now_s(void)
     return (double)ts.tv_sec + ts.tv_nsec / 1e9;
 }
 
+/* Angle wrapped into 0..360 degrees. */
 static float wrap360(float a)
 {
     a = fmodf(a, 360.0f);
     return a < 0 ? a + 360.0f : a;
 }
 
+/* Angle wrapped into -180..180 degrees: the short way round, so the error
+ * from 359 deg to 1 deg is +2 deg, not -358 deg. */
 static float wrap180(float a)
 {
     a = wrap360(a);
     return a > 180.0f ? a - 360.0f : a;
 }
 
+/* Highest desired RPM allowed right now (100, or 400 with unlock on). */
 static float rpm_limit(void) { return unlock_on ? RPM_UNLOCK_MAX : RPM_MAX; }
 
+/* Sleep for a (fractional) number of seconds. */
 static void sleep_s(double s)
 {
     struct timespec ts = { (time_t)s, (long)((s - (time_t)s) * 1e9) };
     nanosleep(&ts, NULL);
 }
 
+/* SIGINT/SIGTERM handler (Ctrl-C, or systemd stopping the service). */
 static void handle_signal(int sig) { (void)sig; run_program = 0; }
 
 /* -------------------------------------------------------------- transports */
+/* Send one line (a '\n' is added) to the Android client, if one is connected.
+ * rf_lock keeps lines from different threads from interleaving. MSG_NOSIGNAL
+ * makes a dropped client return an error instead of raising SIGPIPE. */
 static void rf_send(const char *line)
 {
     pthread_mutex_lock(&rf_lock);
@@ -226,6 +257,7 @@ static void rf_send(const char *line)
     pthread_mutex_unlock(&rf_lock);
 }
 
+/* Reply on the link the command came from (and echo it to the console). */
 static void reply(source_t src, const char *line)
 {
     printf("-> %s\n", line);
@@ -234,6 +266,7 @@ static void reply(source_t src, const char *line)
     else ble_send_line(line);
 }
 
+/* Send to every connected phone: telemetry and events. */
 static void broadcast(const char *line)
 {
 #ifdef PARMCO_SIM
@@ -244,6 +277,8 @@ static void broadcast(const char *line)
 }
 
 /* ------------------------------------------------------------ motor output */
+/* H-bridge disabled and all four inputs low: no coil current, so the rotor
+ * turns freely by hand. Used for STOP, the feedback hold and shutdown. */
 static void coils_off(void)
 {
     enable_routine(PIN_ENABLE, 0);
@@ -291,6 +326,8 @@ static int index_for_current_angle(void)
     return idx;
 }
 
+/* Thread-safe copies of the encoder angle (0..360 from the calibrated zero)
+ * and of the unwrapped angle since calibrate zero. */
 static float read_angle(void)
 {
     pthread_mutex_lock(&enc_lock);
@@ -308,6 +345,8 @@ static double read_cum(void)
 }
 
 /* ------------------------------------------------------------ encoder sign */
+/* Encoder direction learning while running: count steps since the last reset
+ * and compare with how far the encoder moved (see learn_update()). */
 static long   learn_steps;
 static double learn_cum0;
 
@@ -326,6 +365,7 @@ static void learn_update(int asm_dir)
         double d = read_cum() - learn_cum0;
         double expect = fabs((double)learn_steps) * STEP_DEG;
         if (fabs(d) > 0.5 * expect) {
+            /* +1: asm direction 1 increases the encoder angle; -1: decreases */
             int s = ((d > 0) == (learn_steps > 0)) ? 1 : -1;
             pthread_mutex_lock(&state_lock);
             enc_sign = s;
@@ -344,6 +384,7 @@ static unsigned int next_deadline;
 static void timed_step(int asm_dir, float rpm)
 {
     if (rpm < 1.0f) rpm = 1.0f;
+    /* step period in timer ticks = ticks/s x 60 s/min / (rev/min x steps/rev) */
     unsigned int period = (unsigned int)((double)timer_freq * 60.0 / (rpm * STEPS_PER_REV));
     unsigned int now = get_current_timer();
     int late = (int)(now - next_deadline);
@@ -369,6 +410,9 @@ static void timed_step(int asm_dir, float rpm)
 }
 
 /* Accelerate toward target by the ramp limit for one step period. */
+/* Called once per step: dt is the length of the current step period, so the
+ * change per step is RAMP_RPM_PER_S x dt and the ramp rate is the same at any
+ * speed. */
 static float ramp_toward(float cur, float target)
 {
     float dt = 60.0f / (cur * STEPS_PER_REV);
@@ -379,6 +423,12 @@ static float ramp_toward(float cur, float target)
 }
 
 /* ---------------------------------------------------------------- moves */
+/* Position-move state machine, run one call at a time by the motor thread:
+ *   MV_PLAN    read the encoder, compute the error the short way round, and
+ *              decide how many full steps to take (or finish the move)
+ *   MV_STEP    take those steps with a trapezoid speed profile
+ *   MV_SETTLE  wait MOVE_SETTLE_S for the rotor to stop, then plan again
+ * The mv_* variables are only touched by the motor thread, so they need no lock. */
 typedef enum { MV_PLAN, MV_STEP, MV_SETTLE } move_phase_t;
 static move_phase_t mv_phase = MV_PLAN;
 
@@ -392,6 +442,7 @@ static long   mv_last_n;
 static int    mv_last_dir, mv_bad, mv_probe_tries;
 static unsigned int mv_gen;
 
+/* printf-style event line sent to every phone and printed to the console. */
 static void notify_event(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 static void notify_event(const char *fmt, ...)
 {
@@ -405,6 +456,10 @@ static void notify_event(const char *fmt, ...)
     fflush(stdout);
 }
 
+/* Begin a position move to 'target' degrees at up to 'rpm'.
+ * from_hold = 1 for a feedback-hold correction: it finishes inside 0.95 x the
+ * hold band, reports EVT:HOLD_CORRECTION, and keeps cmd_angle unchanged.
+ * mv_gen records the command generation, so a later STOP aborts the move. */
 static void start_move(float target, float rpm, int from_hold)
 {
     mv_target = wrap360(target);
@@ -516,6 +571,7 @@ static int move_service(void)
     }
     case MV_STEP: {
         /* accelerate, and decelerate so we can stop at RPM_START by the end */
+        /* v_max = sqrt(v_start^2 + 2 a d), d = distance left in revolutions */
         float vmax_rps = sqrtf((RPM_START / 60.0f) * (RPM_START / 60.0f) +
                                2.0f * (RAMP_RPM_PER_S / 60.0f) * ((float)mv_left / STEPS_PER_REV));
         float target = fminf(mv_rpm, vmax_rps * 60.0f);
@@ -572,10 +628,15 @@ static int move_service(void)
  *      re-aligned with the rotor's actual angle and the speed ramp restarts.
  * The integral only accumulates while the error is small, so a push does not
  * wind it up and the motor returns to the desired RPM without overshoot. */
+/* Maintain state (motor thread only): mt_last = time of the last 0.1 s update,
+ * mt_low_since = when the measured RPM first fell below half the desired RPM,
+ * mt_grace_until = end of the 1 s wait after a start, re-sync or new RPM,
+ * mt_integral / mt_out = PI integral and the step rate it asks for. */
 static double mt_last, mt_low_since, mt_grace_until;
 static float  mt_integral, mt_out, mt_desired;
 static int    mt_resyncs;
 
+/* Clear the PI state; called on START and on a change of direction. */
 static void maintain_reset(float desired)
 {
     mt_last = 0;
@@ -652,6 +713,16 @@ static float maintain_target(float desired, float cur)
 }
 
 /* ------------------------------------------------------------ motor thread */
+/* The only thread that drives the coils. Each pass through the loop takes a
+ * snapshot of the requests, then does exactly one thing, in this priority:
+ *   1. a new position move request  -> start_move()
+ *   2. run requested                -> one ramped (and, in Maintain, trimmed) step
+ *   3. run just stopped             -> coils off, ACT_IDLE
+ *   4. a move in progress           -> one move_service() call (or abort on STOP)
+ *   5. feedback hold                -> check the encoder every 10 ms, correct if
+ *                                      the blade has left the +/-1 deg band
+ *   6. otherwise idle               -> sleep 2 ms
+ * While running, the loop is paced by timed_step(), one pass per motor step. */
 static void *motor_thread(void *arg)
 {
     (void)arg;
@@ -781,6 +852,13 @@ static void *motor_thread(void *arg)
 }
 
 /* ---------------------------------------------------------- encoder thread */
+/* Reads the AS5600 every 10 ms on an absolute schedule (no drift).
+ * - enc_angle: raw angle, direction-corrected and offset by the calibrated zero.
+ * - enc_cum:   unwrapped angle, adding the short-way change between samples,
+ *              so it keeps counting past 360 deg.
+ * - enc_rpm:   change in enc_cum across a ring buffer of the last ENC_WINDOW
+ *              (50) samples, i.e. over 0.5 s. deg/s / 6 = RPM.
+ * enc_fresh = 0 (set by calibrate zero) restarts the unwrapping and the window. */
 static void *encoder_thread(void *arg)
 {
     (void)arg;
@@ -841,6 +919,11 @@ static void *encoder_thread(void *arg)
 }
 
 /* --------------------------------------------------------------- IR thread */
+/* Polls the IR sensor about every 0.5 ms through the class library.
+ * A falling edge (1 -> 0) means a blade has just entered the beam. The times of
+ * the last three accepted edges feed ir_rpm_now(); edges within IR_DEBOUNCE_S of
+ * the previous one are treated as bounce. ircal_edges counts every raw edge,
+ * bounce included, so IR calibration can show a noisy sensor. */
 static void *ir_thread(void *arg)
 {
     (void)arg;
@@ -889,6 +972,7 @@ static float ir_rpm_now(void)
 }
 
 /* ----------------------------------------------------------------- logging */
+/* Text for the log's mode column. */
 static const char *mode_name(activity_t act, int mm, int unl)
 {
     if (act == ACT_MOVE || act == ACT_HOLD) return "position";
@@ -897,6 +981,9 @@ static const char *mode_name(activity_t act, int mm, int unl)
     return "Manual";
 }
 
+/* Open a new CSV log (LOG:START[:label]) and write the header row.
+ * Returns 0 and the file name in 'out', -2 if a log is already open, or -1 if
+ * the file could not be created. */
 static int log_start_file(const char *label, char *out, size_t outlen)
 {
     pthread_mutex_lock(&log_lock);
@@ -945,6 +1032,8 @@ static int log_start_file(const char *label, char *out, size_t outlen)
     return 0;
 }
 
+/* Close the open log (LOG:STOP or shutdown). 'out' gets its name, or "" if no
+ * log was open. */
 static void log_stop_file(char *out, size_t outlen)
 {
     pthread_mutex_lock(&log_lock);
@@ -961,6 +1050,10 @@ static void log_stop_file(char *out, size_t outlen)
     pthread_mutex_unlock(&log_lock);
 }
 
+/* Writes one CSV row every 10 ms while a log is open. The values are copied
+ * under each lock first; the row is written into a 64 KB stdio buffer, so the
+ * SD card is touched only every few seconds and logging never delays a step.
+ * The event column is cleared after each row, so each event appears once. */
 static void *log_thread(void *arg)
 {
     (void)arg;
@@ -1012,6 +1105,8 @@ static void *log_thread(void *arg)
 }
 
 /* --------------------------------------------------------------- telemetry */
+/* Format the TEL: line the app reads 5 times a second (fields in the
+ * documentation, section 9.3). */
 static void build_telemetry(char *buf, size_t n)
 {
     pthread_mutex_lock(&state_lock);
@@ -1041,6 +1136,8 @@ static void build_telemetry(char *buf, size_t n)
              des, mm ? "MAINTAIN" : "MANUAL", unl, acts[act], en, hold, logging, lt, lname, ic);
 }
 
+/* 20 Hz loop: IRCAL: line every pass while IR calibration is on, TEL: line
+ * every 4th pass (5 Hz), and the Android legacy lines every 20th pass (1 Hz). */
 static void *telemetry_thread(void *arg)
 {
     (void)arg;
@@ -1083,6 +1180,8 @@ static void *telemetry_thread(void *arg)
 }
 
 /* --------------------------------------------------------- command handling */
+/* Connection defaults (spec): Manual, CW, 20 RPM, stopped, not calibrated,
+ * unlock off, feedback hold at its default (on). Called on every connect. */
 static void apply_defaults(void)
 {
     pthread_mutex_lock(&state_lock);
@@ -1103,6 +1202,8 @@ static void apply_defaults(void)
     if (idle && coils_enabled) coils_off();
 }
 
+/* STOP, disconnect and IRCAL:START: stop running, abort any move (the
+ * generation bump), leave the hold, and switch over-range unlock off. */
 static void stop_all(void)
 {
     pthread_mutex_lock(&state_lock);
@@ -1120,6 +1221,11 @@ static void stop_all(void)
     if (idle) coils_off();
 }
 
+/* The command parser shared by BLE and RFCOMM. It only changes requests under
+ * state_lock and replies ACK:/ERR: on the link the command came from; the motor
+ * thread carries the request out. Every command and its replies are listed in
+ * the documentation, section 9.1. Numbers are checked in full with strtof (no
+ * trailing text, inside the limits); a rejected value changes nothing. */
 static void process_line(source_t src, const char *raw)
 {
     char cmd[MAX_LINE];
@@ -1338,6 +1444,8 @@ static void process_line(source_t src, const char *raw)
 }
 
 /* ------------------------------------------------------- BLE callbacks */
+/* Callbacks given to the BLE server: each complete line from the iPhone, and
+ * connect (1) / disconnect (0). */
 static void ble_line(const char *line) { process_line(SRC_BLE, line); }
 
 static void ble_conn(int connected)
@@ -1353,6 +1461,9 @@ static void ble_conn(int connected)
 }
 
 /* ------------------------------------------------------ RFCOMM (Android) */
+/* Read lines from one Android client until it disconnects. select() with a
+ * 200 ms timeout lets the loop notice shutdown. Lines longer than MAX_LINE are
+ * dropped whole. */
 static void rfcomm_client(int fd)
 {
     char line[MAX_LINE], buf[256];
@@ -1382,6 +1493,8 @@ static void rfcomm_client(int fd)
     }
 }
 
+/* RFCOMM server for the Android app: channel 1, one client at a time. Applies
+ * the connection defaults on connect and stops the motor on disconnect. */
 static void *rfcomm_thread(void *arg)
 {
     (void)arg;
@@ -1429,6 +1542,9 @@ static void *rfcomm_thread(void *arg)
 }
 
 /* -------------------------------------------------------------------- main */
+/* Start-up order matters: pins are set to a safe state (enable low, inputs
+ * low) before any thread starts, so the motor is quiet at power-up. Shutdown
+ * joins the motor thread first, then turns the coils off and closes the log. */
 int main(int argc, char **argv)
 {
     int secure = 0, opt;

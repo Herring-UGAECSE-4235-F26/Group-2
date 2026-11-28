@@ -8,8 +8,8 @@ Every number below comes from `analyze_tests.py`, which reads the logs and write
 python3 analyze_tests.py ../../Code/logs
 ```
 
-Graphs: `figures/` holds the summary graph for each test; `figures/per_run/` holds one graph
-per test run (one per log file).
+Graphs: `figures/` holds the summary graphs and summary tables used in the report;
+`figures/per_run/` holds one graph per test run (one per log file; two per run for Test G).
 
 **Settings for every test**
 
@@ -164,8 +164,8 @@ cmd_angle_deg changes to 90°):
 
 ## Test E: Disturbance rejection (5 runs per mode)
 
-Figures: `figures/testE_disturbance.png` (Maintain and Manual, push shaded), `figures/testE_summary_table.png`
-and `figures/per_run/testE/` (one graph per run) · Tables: `tables/testE_summary_table.csv`, `tables/testE_runs.csv`
+Figures: `figures/testE_compare_MaintainE_ManualB.png` (Maintain vs Manual overlaid, push shaded),
+`figures/testE_summary_table.png` and `figures/per_run/testE/` (one graph per run) · Tables: `tables/testE_summary_table.csv`, `tables/testE_runs.csv`
 
 **RPM column: `enc_rpm`.** That's Maintain's feedback source: encoder RPM over a 0.5 s
 window, chosen because the two-blade IR sensor gives only one pulse every 1.5 s at 20 RPM.
@@ -201,7 +201,7 @@ Per run:
 | Manual D | 9.5 | 0.45 s | 0.00 s | 0 |
 | Manual E | 12.1 | 0.43 s | 0.00 s | 0 |
 
-- **Comparison graph:** `figures/per_run/testE/testE_compare_MaintainE_ManualB.png` overlays
+- **Comparison graph:** `figures/testE_compare_MaintainE_ManualB.png` overlays
   Maintain run E and Manual run B, aligned at the start of each dip. These two pushes were
   about equally strong (lowest 5.3 vs 4.8 RPM). Both recovered in about half a second
   (0.51 s vs 0.43 s), and their curves nearly coincide.
@@ -255,8 +255,8 @@ Figures: `figures/testF_hold.png` (error from target with the ±1° band, enable
 
 ## Test G: Forced desync and return to zero (6 runs)
 
-Figures: `figures/testG_desync.png` (over-range run + zoomed set to zero, all runs), `figures/testG_summary_table.png`
-and `figures/per_run/testG/` (two graphs per run) · Tables: `tables/testG_summary_table.csv`, `tables/testG_desync.csv`
+Figures: `figures/testG_summary_table.png` and `figures/per_run/testG/` (two graphs per run: the over-range run,
+and a zoomed Set to Zero with the ±1 step band) · Tables: `tables/testG_summary_table.csv`, `tables/testG_desync.csv`
 
 **How each number is measured**
 

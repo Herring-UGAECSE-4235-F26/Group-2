@@ -1,5 +1,7 @@
 # PARMCO final software (RP4 controller + iPhone app)
 
+> Superseded for the final checkpoint by `AI_Software_Documentation_Final.pdf` in this folder, which covers everything here in more depth. This file is kept as a quick reference.
+
 AI-generated (Claude), building on the team's earlier AI-generated CP3 code. Final-check revision 2026-11-17.
 No human edits yet. If you make one, mark it with
 `/* [HUMAN EDIT] ... [END HUMAN EDIT] */` and keep the AI original commented out.
@@ -94,6 +96,14 @@ The Android app still receives the older `RPM_ACTUAL:`, `ENCODER_RPM:` and `ANGL
   CLOCK_MONOTONIC, into a 64 KB buffered file, so logging never blocks the motor thread.
   Files go to `./logs/`, are owned by the repo's user, and a file name is never reused.
 
+## Test analysis (`Documentation/Analysis/`)
+
+`analyze_tests.py` (AI-generated, Claude, Nov 2026) reads the controller's CSV logs for Tests A–G
+and writes every graph in `figures/` and every table in `tables/`; `Results_Summary.md` explains
+each number. Run it from that folder with `python3 analyze_tests.py ../../Code/logs`. Values the
+logs can't supply (independent RPM, protractor readings, supply currents) are entered in the
+`test*_*.csv` files next to the script, and the next run fills them into the tables and figures.
+
 ## Library attribution
 
 * **ECSE 4235 class library (`libE4235`).** Provided by the instructor. All GPIO access uses
@@ -108,3 +118,5 @@ The Android app still receives the older `RPM_ACTUAL:`, `ENCODER_RPM:` and `ANGL
 * **POSIX threads, librt/libm.** Threads, monotonic clock, math.
 * **systemd.** The Raspberry Pi OS service manager; starts the controller at boot.
 * **iPhone app.** Apple SwiftUI and CoreBluetooth frameworks.
+* **Test analysis.** Python 3 with NumPy, pandas and Matplotlib (BSD/PSF-style licenses), used
+  only by `analyze_tests.py` to compute the results and draw the graphs.
