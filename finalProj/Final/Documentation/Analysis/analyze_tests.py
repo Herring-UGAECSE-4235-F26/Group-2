@@ -36,6 +36,10 @@ STEP = 1.8                      # full step, deg
 
 # Run-sheet values. These only fill blank cells in the testX_*.csv files;
 # anything typed into a CSV wins.
+SHEET_A_REVS = {10: 5, 20: 10, 30: 15, 40: 20, 50: 25,
+                60: 30, 70: 35, 80: 40, 90: 45, 100: 50}   # revolutions counted at each commanded RPM
+SHEET_A_SECONDS = 30                                        # counting time, s
+SHEET_B_PROTRACTOR = {"B1": 210, "B2": 282, "B3": 303, "B4": 289, "B5": 245}   # deg, protractor after each run
 SHEET_D_PROTRACTOR = {r: 90.0 for r in
                       ["30A", "30B", "30C", "60A", "60B", "60C", "90A", "90B", "90C"]}  # all read 90 -> error 0
 SHEET_F_CURRENTS = {"idle": 0.002, "correcting": 0.112}     # A, from the video
@@ -115,6 +119,8 @@ def independent_rpm():
     blade = r.passes / r.seconds * 60
     video = 60 * r.video_fps / r.frames_per_rev
     r["independent_rpm"] = r.independent_rpm.fillna(blade).fillna(video)
+    sheet = r.cmd_rpm.map(SHEET_A_REVS) / SHEET_A_SECONDS * 60
+    r["independent_rpm"] = r.independent_rpm.fillna(sheet)
     return r.set_index("cmd_rpm").independent_rpm
 
 
@@ -186,7 +192,9 @@ def b_protractor():
         pd.DataFrame({"run": [f"B{k}" for k in range(1, 6)], "protractor_deg": ""}).to_csv(B_PROTRACTOR, index=False)
     r = pd.read_csv(B_PROTRACTOR)
     r["protractor_deg"] = pd.to_numeric(r.protractor_deg, errors="coerce")
-    return r.set_index("run").protractor_deg
+    r = r.set_index("run")
+    r["protractor_deg"] = r.protractor_deg.fillna(pd.Series(SHEET_B_PROTRACTOR))
+    return r.protractor_deg
 
 
 def b_metrics(f):
