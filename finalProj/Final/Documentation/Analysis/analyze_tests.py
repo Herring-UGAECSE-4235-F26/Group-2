@@ -40,6 +40,19 @@ SHEET_A_REVS = {10: 5, 20: 10, 30: 15, 40: 20, 50: 25,
                 60: 30, 70: 35, 80: 40, 90: 45, 100: 50}   # revolutions counted at each commanded RPM
 SHEET_A_SECONDS = 30                                        # counting time, s
 SHEET_B_PROTRACTOR = {"B1": 210, "B2": 282, "B3": 303, "B4": 289, "B5": 245}   # deg, protractor after each run
+SHEET_C_PROTRACTOR = {      # (target_deg, approach): protractor readings for trials 1..10
+    (0, "CW"):    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    (45, "CW"):   [45, 45, 45, 46, 45, 45, 45, 45, 45, 45],
+    (90, "CW"):   [89, 87, 89, 88, 88, 88, 88, 89, 87, 88],
+    (137, "CW"):  [135, 135, 135, 135, 135, 135, 136, 135, 135, 135],
+    (180, "CW"):  [180, 178, 179, 179, 179, 179, 178, 179, 179, 178],
+    (270, "CW"):  [270, 270, 269, 270, 270, 270, 270, 270, 270, 270],
+    (0, "CCW"):   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    (45, "CCW"):  [45, 45, 45, 45, 44, 45, 45, 43, 44, 43],
+    (90, "CCW"):  [89, 87, 89, 88, 88, 87, 88, 88, 88, 88],
+    (137, "CCW"): [135, 135, 134, 134, 135, 135, 135, 135, 135, 135],
+    (180, "CCW"): [179, 179, 178, 178, 178, 179, 180, 179, 179, 179],
+    (270, "CCW"): [270, 270, 270, 270, 270, 270, 269, 270, 270, 270]}
 SHEET_D_PROTRACTOR = {r: 90.0 for r in
                       ["30A", "30B", "30C", "60A", "60B", "60C", "90A", "90B", "90C"]}  # all read 90 -> error 0
 SHEET_F_CURRENTS = {"idle": 0.002, "correcting": 0.112}     # A, from the video
@@ -328,6 +341,12 @@ def c_trials():
     pr = pd.read_csv(C_PROTRACTOR)
     pr["protractor_deg"] = pd.to_numeric(pr.protractor_deg, errors="coerce")
     tr = tr.merge(pr[["seq", "protractor_deg"]], on="seq", how="left")
+
+    def from_sheet(r):
+        v = SHEET_C_PROTRACTOR.get((float(r.target_deg), r.approach), [])
+        k = int(r.trial) - 1
+        return v[k] if k < len(v) else np.nan
+    tr["protractor_deg"] = tr.protractor_deg.fillna(tr.apply(from_sheet, axis=1))
     tr["enc_error_deg"] = wrap180(tr.settled_enc_deg - tr.nearest_step_deg)
     tr["protractor_error_deg"] = wrap180(tr.protractor_deg - tr.nearest_step_deg)
     use_prot = tr.protractor_deg.notna().all()
@@ -370,7 +389,7 @@ def test_c():
     ax.set_xticks(range(len(TARGETS)))
     ax.set_xticklabels([f"{X:g}°\n(step {nearest_step(X):g}°)" for X in TARGETS])
     ax.set_xlim(-0.6, len(TARGETS) - 0.4)
-    ax.set_ylim(-3, 3)
+    ax.set_ylim(-4, 4)
     ax.set_xlabel("Target angle (nearest reachable full step)")
     ax.set_ylabel(f"Error, {src} − nearest step (deg)")
     ax.legend(loc="lower left", ncol=3, fontsize=8, frameon=True, facecolor="white", edgecolor="white")
