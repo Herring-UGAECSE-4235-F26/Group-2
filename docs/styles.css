@@ -262,7 +262,7 @@ code {
   font-family: var(--display); font-weight: 600;
   font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.1;
 }
-.comp-role { margin: .35rem 0 0; max-width: 60ch; color: var(--bulldog-red); font-weight: 600; }
+.comp-role { margin: .35rem 0 0; max-width: 60ch; color: var(--text-2); font-weight: 600; }   /* gray, so only links are red */
 .comp-body-fig {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
