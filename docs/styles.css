@@ -161,7 +161,7 @@ main {
 .ph-text { min-height: 280px; }
 /* overview: full-width project photo, then two rows of text (left) + image (right).
    Images are centred beside their paragraph and never stretch to its height. */
-.overview-photo { margin: 0 0 3rem; aspect-ratio: 16 / 9; }
+.overview-photo { margin: 0 0 3rem; aspect-ratio: 3 / 2; }   /* matches the cropped rig photo */
 .ov-row {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
